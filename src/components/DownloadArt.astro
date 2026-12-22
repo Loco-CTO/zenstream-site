@@ -1,0 +1,373 @@
+---
+interface Props {
+  i: number;
+  detail?: boolean;
+}
+const { i, detail = false } = Astro.props;
+---
+
+<div class:list={["art", { detail }]} aria-hidden="true">
+  <svg viewBox={detail ? "0 -22 440 218" : "0 0 440 166"}>
+    {detail && (
+      <g class="orbits" fill="none" stroke="#b9a4ff" stroke-width=".65">
+        {[0, 1, 2, 3].map((n) => (
+          <ellipse
+            cx="220"
+            cy="96"
+            rx={135 + n * 36}
+            ry={44 + n * 14}
+            opacity={0.35 - n * 0.07}
+            transform="rotate(-15 220 96)"
+            stroke-dasharray={n === 2 ? "2 5" : undefined}
+          />
+        ))}
+        <g transform="rotate(-15 220 96)" stroke="none">
+          <g class="satellite inner">
+            <circle r="6" fill="#ae91ff30" />
+            <circle r="2.2" fill="#ddd2ff" />
+          </g>
+          <g class="satellite outer">
+            <circle r="5" fill="#af91ff24" />
+            <circle r="1.8" fill="#c7b3ff" />
+          </g>
+        </g>
+      </g>
+    )}
+    <defs>
+      <linearGradient id={"metal" + i} x2=".8" y2="1">
+        <stop stop-color="#544875" />
+        <stop offset=".36" stop-color="#211e32" />
+        <stop offset="1" stop-color="#0c0c12" />
+      </linearGradient>
+      <linearGradient id={"rim" + i}>
+        <stop stop-color="#52466f" />
+        <stop offset=".38" stop-color="#ded4ff" />
+        <stop offset=".76" stop-color="#9985db" />
+        <stop offset="1" stop-color="#49435d" />
+      </linearGradient>
+    </defs>
+    <g stroke={"url(#rim" + i + ")"} fill={"url(#metal" + i + ")"}>
+      {i === 0 ? (
+        <g class="devices">
+          <defs>
+            <linearGradient id="night" x2=".3" y2="1">
+              <stop stop-color="#17152b" />
+              <stop offset="1" stop-color="#9579cf" />
+            </linearGradient>
+            <g id="landscape" stroke="none">
+              <rect width="160" height="80" fill="url(#night)" />
+              <circle cx="104" cy="34" r="17" fill="#eadfff" />
+              <path
+                fill="#55427d"
+                d="M0 34 25 19 63 47 84 31 124 53 160 35V80H0Z"
+              />
+              <path fill="#2a2147" d="M0 56 53 30 96 59 133 27 160 40V80H0Z" />
+              <path fill="#100f20" d="M0 44 41 54 78 70 160 43V80H0Z" />
+            </g>
+          </defs>
+          <g class="device phone">
+            {Array.from({ length: 11 }, (_, i) => 10 - i).map((y) => (
+              <rect
+                transform={`matrix(.84 -.36 .78 .46 112 ${91 + y})`}
+                width="182"
+                height="82"
+                rx="15"
+                stroke={y === 10 || y === 0 ? "url(#rim0)" : "none"}
+                fill={y ? "url(#metal0)" : "#29243d"}
+              />
+            ))}
+            <g transform="matrix(.84 -.36 .78 .46 112 91)">
+              <rect
+                x="5"
+                y="5"
+                width="172"
+                height="72"
+                rx="12"
+                fill="#100f1c"
+                stroke="#716790"
+              />
+              <circle cx="11" cy="41" r="2" fill="#050509" stroke="none" />
+              <svg x="19" y="14" width="54" height="54" viewBox="48 0 80 80">
+                <use href="#landscape" />
+              </svg>
+              {Array.from({ length: 27 }, (_, n) => (
+                <path
+                  class="beat"
+                  style={`--n:${n}`}
+                  d={`M${85 + n * 3} 31v${-5 - Math.sin(n * 0.51) ** 2 * 14}`}
+                  stroke={n < 15 ? "#c3afff" : "#554b75"}
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              ))}
+              <g fill="#d6caff" stroke="none">
+                <path d="M120 42L136 52 120 62Z M104 46L95 52 104 58Z M149 46L158 52 149 58Z" />
+              </g>
+            </g>
+          </g>
+          <g class="device computer">
+            <path d="M177 140L199 132 262 142 240 150Z M177 140V144L240 154 262 146V142L240 150Z M240 150V154" />
+            <path d="M207 92V133L201 138 224 142 230 137V96Z M230 137L236 135V94L230 96Z M224 142L230 140 236 135" />
+            <g transform="matrix(.96 .15 0 .87 137 12)">
+              <rect x="5" y="-2" width="174" height="98" rx="6" />
+              <rect width="174" height="98" rx="5" />
+              <use href="#landscape" x="7" y="6" />
+              <path d="M19 75H154" stroke="#635780" />
+              <path d="M19 75H81" stroke="#eee7ff" stroke-width="2" />
+              <circle cx="81" cy="75" r="2" fill="white" />
+            </g>
+          </g>
+          <g class="device window">
+            <g transform="matrix(1 -.16 0 1 122 44)">
+              <rect x="-5" y="-3" width="198" height="112" rx="8" />
+              <rect width="198" height="112" rx="8" fill="#110f1c" />
+              <path d="M0 19H198M31 19V112" stroke="#463e60" />
+              {[10, 17, 24].map((x) => (
+                <circle cx={x} cy="10" r="1.8" fill="#bdb1de" stroke="none" />
+              ))}
+              <rect
+                x="51"
+                y="6"
+                width="112"
+                height="8"
+                rx="4"
+                stroke="none"
+                fill="#312a49"
+              />
+              <path d="M12 32L21 37 12 42Z" fill="#c8b7ef" stroke="none" />
+              <path
+                d="M10 55H21M10 66H21M10 77H21"
+                stroke-width="2"
+                stroke="#756594"
+              />
+              <svg x="39" y="26" width="151" height="48" viewBox="0 14 160 51">
+                <use href="#landscape" />
+              </svg>
+              <path d="M49 43L62 50 49 57Z" stroke="none" fill="#fff" />
+              <path d="M46 69H181" stroke="#554a75" />
+              <path d="M46 69H99" stroke="#e7ddff" />
+              {Array.from({ length: 5 }, (_, n) => (
+                <g transform={`translate(${39 + n * 31} 80)`}>
+                  <rect
+                    width="26"
+                    height="24"
+                    rx="2"
+                    fill={
+                      ["#3e3661", "#252143", "#5b4c82", "#382858", "#222037"][n]
+                    }
+                    stroke="#625486"
+                  />
+                  <path
+                    d={`M1 21L${5 + n * 4} 6L25 21Z`}
+                    stroke="none"
+                    fill="#181528"
+                  />
+                </g>
+              ))}
+            </g>
+          </g>
+        </g>
+      ) : (
+        Array.from({ length: 3 }, (_, n) => (
+          <g class="drive" style={`--layer:${n - 1}`}>
+            <path d="M-98 0L0 -37L98 0V16L0 53L-98 16Z" />
+            <path d="M-98 0L0 37L98 0L0 -37Z" />
+            <path d="M0 37V53M-84 14l30 11" />
+            <circle cx="76" cy="16" r="2" fill="#e1d7ff" />
+            <circle cx="68" cy="19" r="1.4" />
+          </g>
+        ))
+      )}
+    </g>
+  </svg>
+</div>
+
+<script>
+  for (const art of document.querySelectorAll<HTMLElement>(".art")) {
+    const hover = matchMedia(
+      "(hover:hover) and (prefers-reduced-motion:no-preference)",
+    );
+    let frame = 0;
+    art.onpointermove = (e) => {
+      if (!hover.matches || e.pointerType === "touch") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = art.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        art.style.setProperty("--x", String(x));
+        art.style.setProperty("--y", String(y));
+      });
+    };
+    const reset = () => {
+      cancelAnimationFrame(frame);
+      art.style.removeProperty("--x");
+      art.style.removeProperty("--y");
+    };
+    art.onpointerleave = art.onpointercancel = reset;
+    hover.addEventListener("change", reset);
+  }
+</script>
+<style>
+  .art {
+    border-radius: 9px;
+    position: relative;
+    isolation: isolate;
+    --x: 0;
+    --y: 0;
+    background:
+      radial-gradient(ellipse at 50% 100%, #30284380, transparent 70%), #09090c;
+    overflow: hidden;
+  }
+  .art::before {
+    content: "";
+    position: absolute;
+    inset: -50% -30%;
+    background-image:
+      linear-gradient(#c1acff1c 1px, transparent 1px),
+      linear-gradient(90deg, #c1acff1c 1px, transparent 1px);
+    background-size: 30px 30px;
+    transform: perspective(380px) rotateX(57deg) rotateZ(-18deg);
+    mask-image: radial-gradient(ellipse, #000a 6%, transparent 60%);
+    z-index: -1;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .art svg:first-child,
+    .art::before {
+      transition:
+        translate 0.4s ease-out,
+        transform 0.36s ease-out;
+    }
+    .art::before {
+      translate: calc(-13px * var(--x)) calc(-7px * var(--y));
+    }
+    .art > svg {
+      transform: perspective(760px)
+        translate3d(calc(var(--x) * 24px), calc(var(--y) * 12px), 0)
+        rotateY(calc(var(--x) * 22deg)) rotateX(calc(var(--y) * -22deg));
+    }
+  }
+  .art > svg {
+    width: 100%;
+    display: block;
+    max-height: 182px;
+  }
+  .device {
+    opacity: 0;
+    transform-origin: 220px 83px;
+    transform: translateY(13px) scale(0.93);
+  }
+  :global(.panel:not([data-choice])) .phone,
+  :global([data-choice="android"]) .phone,
+  :global([data-choice="desktop"]) .computer,
+  :global([data-choice="web"]) .window {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .device {
+      transition:
+        opacity 0.18s,
+        transform 0.32s ease;
+    }
+    :global([data-choice="android"]) .phone,
+    :global([data-choice="desktop"]) .computer,
+    :global([data-choice="web"]) .window {
+      transition:
+        opacity 0.26s 0.13s,
+        transform 0.48s 0.1s cubic-bezier(0.18, 0.8, 0.22, 1);
+    }
+    .art:hover .beat {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      animation: levels 0.58s calc(var(--n) * -0.17s) ease-in-out infinite
+        alternate;
+    }
+    @keyframes levels {
+      to {
+        transform: scaleY(0.36);
+      }
+    }
+  }
+  .drive {
+    --spacing: 21px;
+    --offset: 0px;
+    --size: 1;
+    transform: translate(
+        calc(220px + var(--layer) * var(--offset)),
+        calc(75px - var(--layer) * var(--spacing))
+      )
+      scale(var(--size));
+  }
+  :global([data-choice="portable"]) .drive {
+    --spacing: 34px;
+    --size: 0.84;
+  }
+  :global([data-choice="docker"]) .drive {
+    --offset: 48px;
+    --spacing: 26px;
+    --size: 0.92;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drive {
+      transition: transform 0.5s cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+  }
+
+  .art.detail {
+    background: radial-gradient(ellipse at 50% 47%, #3527565c, transparent 65%);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 16%,
+      #000 84%,
+      transparent
+    );
+  }
+  .art.detail::before {
+    background: radial-gradient(#cbb2ff4d 0.7px, transparent 1px) 50% 50%/15px
+      15px;
+    transform: none;
+    mask-image: radial-gradient(ellipse, black, transparent 65%);
+    inset: 0;
+  }
+  .detail > svg {
+    max-height: 252px;
+  }
+  .inner {
+    offset-path: path("M85 96a135 44 0 1 1 270 0a135 44 0 1 1 -270 0Z");
+  }
+  .outer {
+    offset-path: path("M391 96a171 58 0 1 1 -342 0a171 58 0 1 1 342 0Z");
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .satellite {
+      animation: orbit 14s linear infinite;
+    }
+    .outer {
+      animation-duration: 22s;
+      animation-direction: reverse;
+    }
+    @keyframes orbit {
+      to {
+        offset-distance: 100%;
+      }
+    }
+    .detail::before {
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    @keyframes drift {
+      to {
+        transform: translate(12px, -8px);
+        opacity: 0.55;
+      }
+    }
+    .detail .orbits {
+      transform-origin: 220px 96px;
+      transform: translate(calc(-18px * var(--x)), calc(-10px * var(--y)))
+        rotate(calc(9deg * var(--x)));
+      transition: transform 0.4s ease-out;
+    }
+  }
+</style>

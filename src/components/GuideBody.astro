@@ -1,0 +1,11 @@
+---
+import { localPath } from "../i18n/config";
+// Keep the article language and Markdown source intact while localizing internal links.
+const body = await Astro.slots.render("default");
+const html = body.replace(
+  /(<a\b[^>]*?\bhref=")(\/[^"]*)"/g,
+  (_, prefix, path) => prefix + localPath(path, Astro.currentLocale) + '"',
+);
+---
+
+<Fragment set:html={html} />

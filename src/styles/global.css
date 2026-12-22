@@ -1,3 +1,24 @@
+@import "./scrollbars.css";
+@import "./overlays.css";
+
+html[lang="ja"] body {
+  font-family:
+    "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+html[lang="ja"] :is(h1, h2, h3) {
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  word-break: auto-phrase;
+}
+html[lang="ja"] p {
+  line-height: 1.85;
+}
+html[lang="ja"] .btn {
+  white-space: normal;
+}
+
 :root {
   color-scheme: dark;
   --line: #ffffff1a;

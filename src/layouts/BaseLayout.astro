@@ -1,23 +1,65 @@
 ---
+import { messages, basePath, localPath } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+import { translated, locales } from "../i18n/config";
 import "../styles/global.css";
 
 interface Props {
   title: string;
+  description?: string;
+  noindex?: boolean;
 }
-const { title } = Astro.props;
+
+const { title, description = t.description, noindex = false } = Astro.props;
+const origin = Astro.site ?? Astro.url;
+const canonical = new URL(
+  localPath(basePath(Astro.url.pathname).replace(/\/$/, "") || "/", lang),
+  origin,
+);
+const image = new URL("/share.png", origin);
 ---
 
 <!doctype html>
-<html lang="en" id="top">
+<html lang={lang} id="top">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <link rel="icon" href="/assets/icon.webp" />
-    <meta
-      name="description"
-      content="Self-host your movies, TV series and music with ZenStream. Set up the open-source Orchestrator server and stream on the web, Windows or Android."
-    />
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        {translated(canonical.pathname) &&
+          [...locales, "x-default"].map((l) => (
+            <link
+              rel="alternate"
+              hreflang={l}
+              href={new URL(localPath(canonical.pathname, l), origin)}
+            />
+          ))}
+        <meta
+          property="og:locale"
+          content={lang === "ja" ? "ja_JP" : "en_US"}
+        />
+        <link rel="canonical" href={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="ZenStream" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={image} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+          property="og:image:alt"
+          content="ZenStream — Your media. Self-hosted."
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
   </head>
   <body>
     <slot />

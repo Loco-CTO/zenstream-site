@@ -1,0 +1,340 @@
+---
+import { messages } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
+import Up from "@lucide/astro/icons/arrow-up";
+import Down from "@lucide/astro/icons/arrow-down";
+import ReturnKey from "@lucide/astro/icons/corner-down-left";
+import Search from "@lucide/astro/icons/search";
+import X from "@lucide/astro/icons/x";
+import Arrow from "@lucide/astro/icons/arrow-up-right";
+---
+
+<dialog id="site-search" aria-label={t.search}>
+  <div class="field">
+    <Search size={20} />
+    <input
+      type="text"
+      autofocus
+      autocomplete="off"
+      spellcheck="false"
+      role="combobox"
+      aria-label={t.searchPages}
+      aria-controls="matches"
+      aria-autocomplete="list"
+      aria-expanded="true"
+      placeholder={t.searchHint}
+    />
+    <button aria-label={t.closeSearch}>
+      <X size={18} />
+    </button>
+  </div>
+  <div class="caption" role="status"></div>
+  <div id="matches" role="listbox" aria-label={t.results}></div>
+  <template>
+    <a role="option" tabindex="-1">
+      <span>
+        <strong></strong>
+        <small></small>
+      </span>
+      <Arrow size={16} />
+    </a>
+  </template>
+  <div class="keys">
+    <span>
+      <kbd>
+        <Up size={12} />
+      </kbd>
+      <kbd>
+        <Down size={12} />
+      </kbd>
+      <span data-action="navigate">{t.navigate}</span>
+    </span>
+    <span>
+      <kbd>
+        <ReturnKey size={12} />
+      </kbd>
+      <span data-action="open">{t.open}</span>
+    </span>
+    <span>
+      <kbd>Esc</kbd>
+      <span data-action="close">{t.close}</span>
+    </span>
+  </div>
+</dialog>
+<script>
+  import { messages, basePath, countIn } from "../i18n";
+  const lang = document.documentElement.lang;
+  const t = messages(lang);
+
+  import type { siteIndex } from "../scripts/site-index";
+  const modal = document.querySelector<HTMLDialogElement>("#site-search")!;
+  const input = modal.querySelector("input")!;
+  const list = modal.querySelector<HTMLElement>("#matches")!;
+  const status = modal.querySelector<HTMLElement>(".caption")!;
+  const template = modal.querySelector("template")!;
+  let items: Awaited<ReturnType<typeof siteIndex>> = [];
+  let active = -1;
+  function select(i: number) {
+    const rows = list.children;
+    if (!rows.length) return;
+    rows[active]?.setAttribute("aria-selected", "false");
+    active = (i + rows.length) % rows.length;
+    const row = rows[active]!;
+    row.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", row.id);
+    row.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+  function display() {
+    if (!items.length) return;
+    const normalize = (value: string) =>
+      value.toLowerCase().replace(/[_-]/g, "");
+    const q = normalize(input.value.trim());
+    const terms = q.split(/\s+/);
+    const results = q
+      ? items
+          .map((item) => {
+            const title = normalize(item.title),
+              prefix = normalize(item.group + " " + item.summary);
+            const body = normalize(item.text);
+            let score = title === q ? 100 : title.startsWith(q) ? 40 : 0;
+            for (const term of terms) {
+              if (title.includes(term)) score += 12;
+              else if (prefix.includes(term)) score += 5;
+              else if (body.includes(term)) score += 1;
+              else return { item, score: 0 };
+            }
+            return { item, score };
+          })
+          .filter((r) => r.score)
+          .sort((a, b) => b.score - a.score)
+          .map((r) => r.item)
+      : items.filter((i) =>
+          [
+            "/download",
+            "/docs",
+            "/docs/configuration",
+            "/download/archive",
+            "/#faq",
+          ].includes(basePath(i.url)),
+        );
+    list.replaceChildren();
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+    status.textContent = !q
+      ? t.quick
+      : results.length
+        ? results.length === 1
+          ? t.single
+          : countIn(t.count, results.length)
+        : t.noMatches;
+    results.forEach(({ url, title, group, summary }, i) => {
+      const a = template.content.firstElementChild!.cloneNode(
+        true,
+      ) as HTMLAnchorElement;
+      a.id = "match-" + i;
+      a.href = url;
+      a.querySelector("strong")!.textContent = title;
+      a.querySelector("small")!.textContent = group + " · " + summary;
+      a.onpointermove = () => {
+        if (active !== i) select(i);
+      };
+      a.onclick = () => modal.close();
+      list.append(a);
+    });
+    list.scrollTop = 0;
+    select(0);
+  }
+  async function openSearch() {
+    if (modal.open) {
+      input.focus();
+      input.select();
+      return;
+    }
+    if (document.querySelector("dialog[open]")) return;
+    input.value = "";
+    modal.showModal();
+    input.focus();
+    if (!items.length) {
+      status.textContent = t.loading;
+      try {
+        const r = await fetch(
+          lang === "ja" ? "/ja/search-index.json" : "/search-index.json",
+        );
+        if (!r.ok) throw Error();
+        items = await r.json();
+      } catch {
+        status.textContent = t.unavailable;
+        return;
+      }
+    }
+    display();
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-site-search]",
+  ))
+    button.onclick = openSearch;
+  modal.querySelector("button")!.onclick = () => modal.close();
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.close();
+  };
+  input.oninput = display;
+  input.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      select(active + (e.key === "ArrowDown" ? 1 : -1));
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      (list.children[active] as HTMLAnchorElement | undefined)?.click();
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      void openSearch();
+    }
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.userAgent)) {
+    const key = document.querySelector<HTMLElement>(
+      "header [data-site-search]",
+    );
+    if (key) key.title = t.search + " (Cmd+K)";
+  }
+</script>
+<style>
+  :global(html:has(#site-search[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    width: min(600px, 94vw);
+    margin: clamp(16px, 14svh, 150px) auto auto;
+    max-height: 78dvh;
+
+    color: #f7f6ff;
+    border: 1px solid #ffffff24;
+    border-radius: 13px;
+    padding: 0;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field,
+  .keys,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+  .field {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    color: #b5accd;
+  }
+  .field button {
+    padding: 6px;
+    display: flex;
+  }
+  input {
+    font: inherit;
+    font-size: 17px;
+    color: white;
+    background: none;
+    border: 0;
+    outline: none;
+    min-width: 0;
+    flex: 1;
+  }
+  .caption,
+  .keys {
+    font-size: 13px;
+    color: #aaa8b6;
+    padding: 14px 20px 6px;
+  }
+  #matches {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0 8px 8px;
+  }
+  a {
+    padding: 10px 12px;
+    border-radius: 6px;
+    justify-content: space-between;
+    color: #e6e5ef;
+  }
+  a[aria-selected="true"] {
+    background: #a694ff16;
+    color: #e1d6ff;
+  }
+  strong {
+    font-weight: 550;
+    font-size: 15px;
+  }
+  small {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+    line-height: 1.45;
+    display: block;
+    color: #aaa8b7;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  a :global(svg) {
+    flex-shrink: 0;
+    opacity: 0;
+  }
+  a[aria-selected="true"] :global(svg) {
+    opacity: 1;
+  }
+  .keys {
+    border-top: 1px solid var(--line);
+    padding: 12px 20px;
+    font-size: 12px;
+    gap: 22px;
+  }
+  @media (max-width: 600px) {
+    dialog {
+      margin-top: 12px;
+      max-height: 85dvh;
+    }
+    .keys {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: appear 0.18s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+  }
+  .keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .keys kbd {
+    display: grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 3px;
+    font: 500 11px system-ui;
+    color: #cccbd4;
+    border: 1px solid #ffffff17;
+    border-radius: 4px;
+    background: #ffffff06;
+  }
+  .keys kbd:last-of-type {
+    margin-right: 4px;
+  }
+</style>

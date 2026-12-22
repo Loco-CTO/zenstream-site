@@ -1,4 +1,8 @@
 ---
+import { messages, nameIn } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
 import Home from "@lucide/astro/icons/house";
 import Film from "@lucide/astro/icons/film";
 import Tv from "@lucide/astro/icons/tv";
@@ -10,25 +14,25 @@ import Left from "@lucide/astro/icons/chevron-left";
 import Right from "@lucide/astro/icons/chevron-right";
 import ArrowDown from "@lucide/astro/icons/arrow-down";
 const views = [
-  ["Home", "home-page", "Recently added movies and recommendations", Home],
-  ["Movies", "catalog-view", "Movie covers in the ZenStream catalogue", Film],
-  ["Series", "series-view", "Caminandes seasons and episodes", Tv],
-  ["Player", "player", "Elephants Dream playing in ZenStream", Play],
-  ["Music", "album-view", "Album tracks and music playback controls", Music],
+  [t.home, "home-page", t.homeAlt, Home],
+  [t.movies, "catalog-view", t.movieAlt, Film],
+  [t.series, "series-view", t.seriesAlt, Tv],
+  [t.player, "player", t.playerAlt, Play],
+  [t.music, "album-view", t.musicAlt, Music],
 ] as const;
 ---
 
 <section id="tour" aria-labelledby="tour-title">
   <div class="stage">
     <div class="tour-head">
-      <h2 id="tour-title">ZenStream in action.</h2>
+      <h2 id="tour-title">{t.tour}</h2>
     </div>
-    <div class="screen" role="group" aria-label="Product screenshots">
+    <div class="screen" role="group" aria-label={t.screens}>
       {views.map(([name, file, alt], i) => (
         <button
           class="shot"
           data-place={i > 2 ? i - 5 : i}
-          aria-label={i ? "Show " + name : "Enlarge " + name}
+          aria-label={nameIn(i ? t.show : t.enlarge, name)}
           tabindex={i ? -1 : 0}
         >
           <img
@@ -44,10 +48,10 @@ const views = [
       ))}
     </div>
     <div class="controls">
-      <button class="step" aria-label="Previous screenshot">
+      <button class="step" aria-label={t.previousShot}>
         <Left size={19} />
       </button>
-      <div class="views" role="group" aria-label="Choose a view">
+      <div class="views" role="group" aria-label={t.chooseView}>
         {views.map(([label, , , Icon], i) => (
           <button aria-pressed={i === 0}>
             <Icon size={17} />
@@ -55,22 +59,25 @@ const views = [
           </button>
         ))}
       </div>
-      <button class="step" aria-label="Next screenshot">
+      <button class="step" aria-label={t.nextShot}>
         <Right size={19} />
       </button>
     </div>
     <a href="#apps">
-      Skip tour <ArrowDown size={14} />
+      {t.skip} <ArrowDown size={14} />
     </a>
   </div>
 </section>
-<dialog id="preview" aria-label="Full screenshot">
-  <button aria-label="Close screenshot">
+<dialog id="preview" aria-label={t.full}>
+  <button aria-label={t.closeShot}>
     <Close size={20} />
   </button>
   <div class="viewport"></div>
 </dialog>
 <script>
+  import { messages, nameIn } from "../i18n";
+  const t = messages(document.documentElement.lang);
+
   const tour = document.querySelector<HTMLElement>("#tour")!;
   const stage = tour.querySelector<HTMLElement>(".stage")!;
   const stack = tour.querySelector<HTMLElement>(".screen")!;
@@ -103,7 +110,7 @@ const views = [
       shot.tabIndex = place === 0 ? 0 : -1;
       shot.setAttribute(
         "aria-label",
-        (place === 0 ? "Enlarge " : "Show ") + button.textContent!.trim(),
+        nameIn(place === 0 ? t.enlarge : t.show, button.textContent!.trim()),
       );
       button.setAttribute("aria-pressed", String(place === 0));
     });
@@ -415,7 +422,6 @@ const views = [
     background: #232328;
   }
   dialog {
-    background: #08080a;
     border: 1px solid #ffffff25;
     border-radius: 10px;
     padding: 0;
@@ -423,9 +429,7 @@ const views = [
     max-height: 94svh;
     overflow: hidden;
   }
-  dialog::backdrop {
-    background: #000e;
-  }
+
   dialog button {
     position: absolute;
     right: 18px;

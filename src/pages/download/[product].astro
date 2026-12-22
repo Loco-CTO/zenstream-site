@@ -1,0 +1,611 @@
+---
+import { messages, localPath, nameIn } from "../../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
+import DownloadArt from "../../components/DownloadArt.astro";
+import Search from "@lucide/astro/icons/search";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import ArrowLeft from "@lucide/astro/icons/arrow-left";
+import Arrow from "@lucide/astro/icons/arrow-up-right";
+import Download from "@lucide/astro/icons/download";
+import Chevron from "@lucide/astro/icons/chevron-down";
+import Check from "@lucide/astro/icons/check";
+import data from "../../data/releases.json";
+import {
+  formats,
+  describe,
+  server,
+  web,
+  type Manifest,
+  type Format,
+} from "../../scripts/releases";
+import { products, productPaths } from "../../scripts/products";
+export function getStaticPaths() {
+  return productPaths();
+}
+const product = Astro.params.product as keyof typeof products;
+const [key, repo, desc] = products[product];
+const title = key === "Android" || key === "Docker Compose" ? key : t[key];
+const description = t[desc];
+const group = (data as Manifest).projects[repo.split("/").pop()!]!;
+const source = product === "web" || product === "docker";
+const versions = [...group.releases, ...group.candidates]
+  .sort((a, b) => b.published_at.localeCompare(a.published_at))
+  .flatMap((r) => {
+    const { assets, version, date } = describe(r, repo, lang);
+    const file = assets.find((a) => formats[product as Format]?.test(a.name));
+    if (!file && !source) return [];
+    const tag = encodeURIComponent(version);
+    return [
+      {
+        version,
+        rc: group.candidates.includes(r),
+        date,
+        latest: version === group.latest,
+        details: repo + "/releases/tag/" + tag,
+        url:
+          file?.browser_download_url ??
+          repo + "/archive/refs/tags/" + tag + ".zip",
+        label: file
+          ? nameIn(t.get, file.name.split(".").pop()!.toUpperCase())
+          : t.sourceZip,
+        size: file ? (file.size / 1e6).toFixed(1) + " MB" : null,
+        checksum:
+          file &&
+          assets.find((a) => a.name === "SHA256SUMS.txt")?.browser_download_url,
+        notes:
+          r.body?.split(/## Full changelog|<details>/i)[0]?.trim() ||
+          t.notesNone,
+      },
+    ];
+  })
+  .sort((a, b) => Number(b.latest) - Number(a.latest));
+---
+
+<BaseLayout
+  description={description + " " + nameIn(t.versionsSEO, title)}
+  title={nameIn(t.downloadTitle, title)}
+>
+  <SiteHeader />
+  <main>
+    <a class="back" href={localPath("/download", lang)}>
+      <ArrowLeft size={16} /> {t.allDownloads}
+    </a>
+    <div class="banner" data-choice={product}>
+      <div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      <DownloadArt i={repo === server ? 1 : 0} detail />
+    </div>
+    {versions.length === 0 ? (
+      <div class="empty">
+        <h2>{t.noStable}</h2>
+        <p>{t.empty}</p>
+        <a href={repo}>
+          {t.viewProject} <Arrow size={15} />
+        </a>
+      </div>
+    ) : (
+      <div class="layout">
+        <aside>
+          <h2 class="choose">{t.choose}</h2>
+          <details id="versions">
+            <summary aria-label={nameIn(t.chooseFor, title)}>
+              <span>{versions[0]!.version}</span>
+              <Chevron size={17} />
+            </summary>
+            <div class="menu" data-glass>
+              <div class="search">
+                <Search size={16} />
+                <input type="search" placeholder={t.find} aria-label={t.find} />
+              </div>
+              {versions.some((v) => v.rc) && (
+                <label>
+                  <input type="checkbox" id="rc" /> {t.showRc}
+                </label>
+              )}
+              <div class="list">
+                {versions.map((v) => (
+                  <a
+                    href={"#" + encodeURIComponent(v.version)}
+                    data-tag={v.version}
+                    data-rc={v.rc ? "yes" : undefined}
+                    hidden={v.rc}
+                  >
+                    {v.version} {v.latest && <small>{t.latest}</small>}
+                    {v.rc && <small class="rc">RC</small>}
+                    <time>{v.date}</time>
+                    <Check size={15} />
+                  </a>
+                ))}
+                <p hidden>{t.noVersions}</p>
+              </div>
+            </div>
+          </details>
+          {versions.map((v, i) => (
+            <div class="package" hidden={i !== 0} aria-live="polite">
+              <p>
+                {v.rc ? t.rc : v.latest ? t.stable : t.old} · {v.date}
+              </p>
+              {v.rc && (
+                <div class="warning">
+                  {t.warning}{" "}
+                  <a href={"#" + versions[0]!.version}>{t.useStable}</a>
+                </div>
+              )}
+              <a class="btn" href={v.url}>
+                <Download size={16} />
+                {v.rc ? v.label + " (RC)" : v.label}
+                {v.size && " · " + v.size}
+              </a>
+              {v.checksum && (
+                <a href={v.checksum}>
+                  {t.checksums} <Arrow size={14} />
+                </a>
+              )}
+              {source && (
+                <a href={localPath("/docs/" + product, lang)}>
+                  {t.setupGuide} <Arrow size={14} />
+                </a>
+              )}
+            </div>
+          ))}
+        </aside>
+        <div class="history">
+          {versions.map((v, i) => (
+            <article hidden={i !== 0}>
+              <h2>
+                {t.notes} <span>{v.version}</span>
+              </h2>
+              {v.notes
+                .split(/\r?\n/)
+                .filter((line) => line.trim())
+                .map((line) => {
+                  const Tag = /^#{1,5} /.test(line) ? "h3" : "p";
+                  return (
+                    <Tag
+                      lang={v.notes === t.notesNone ? lang : "en"}
+                      class:list={{ point: /^[-*] /.test(line) }}
+                    >
+                      {line
+                        .replace(/^#+ /, "")
+                        .replace(/^[-*] /, "")
+                        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                        .replace(/\*\*|`/g, "")}
+                    </Tag>
+                  );
+                })}
+              <a href={v.details}>
+                {t.fullRelease} <Arrow size={15} />
+              </a>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+  </main>
+  <SiteFooter web={web} server={server} />
+</BaseLayout>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>("#versions");
+  if (menu) {
+    const input = menu.querySelector<HTMLInputElement>("input[type=search]")!;
+    const rc = menu.querySelector<HTMLInputElement>("#rc");
+    const list = menu.querySelector<HTMLElement>(".list")!;
+    const summary = menu.querySelector("summary")!;
+    const choices = Array.from(
+      menu.querySelectorAll<HTMLAnchorElement>("[data-tag]"),
+    );
+    const packages = document.querySelectorAll<HTMLElement>(".package");
+    const notes = document.querySelectorAll("article");
+    function select() {
+      const index = Math.max(
+        0,
+        choices.findIndex((a) => a.hash === location.hash),
+      );
+      if (rc && choices[index]!.dataset.rc) rc.checked = true;
+      summary.querySelector("span")!.textContent = choices[index]!.dataset.tag!;
+      choices.forEach((a, i) => {
+        if (i === index) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+        packages[i]!.hidden = notes[i]!.hidden = i !== index;
+      });
+    }
+    select();
+    window.addEventListener("hashchange", select);
+    input.oninput = () => {
+      choices.forEach(
+        (a) =>
+          (a.hidden =
+            (!!a.dataset.rc && !rc?.checked) ||
+            !a.dataset
+              .tag!.toLowerCase()
+              .includes(input.value.trim().toLowerCase())),
+      );
+      menu.querySelector(".list p")!.toggleAttribute(
+        "hidden",
+        choices.some((a) => !a.hidden),
+      );
+    };
+    if (rc)
+      rc.onchange = () => {
+        if (
+          !rc.checked &&
+          choices.some((a) => a.dataset.rc && a.getAttribute("aria-current"))
+        ) {
+          history.replaceState(null, "", location.pathname);
+          select();
+        }
+        input.dispatchEvent(new Event("input"));
+        list.scrollTop = 0;
+      };
+    menu.ontoggle = () => {
+      if (menu.open) {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+        const selected = menu.querySelector<HTMLElement>("[aria-current]")!;
+        list.scrollTop = Math.max(0, selected.offsetTop - list.offsetTop - 44);
+        const space =
+          innerHeight - summary.getBoundingClientRect().bottom - 130;
+        if (space < 168)
+          summary.scrollIntoView({ block: "center", behavior: "instant" });
+        list.style.maxHeight =
+          Math.max(
+            110,
+            Math.min(
+              264,
+              innerHeight - summary.getBoundingClientRect().bottom - 138,
+            ),
+          ) + "px";
+        input.focus({ preventScroll: true });
+      }
+    };
+    for (const a of choices)
+      a.onclick = (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        history.pushState(null, "", a.hash);
+        select();
+        menu.open = false;
+        summary.focus({ preventScroll: true });
+        if (menu.getBoundingClientRect().top < 130)
+          window.scrollTo({ top: 0, behavior: "instant" });
+      };
+    menu.onkeydown = (e) => {
+      if (!menu.open) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        menu.open = false;
+        summary.focus();
+        return;
+      }
+      const visible = choices.filter((a) => !a.hidden);
+      if (e.key === "Enter" && e.target === input) {
+        e.preventDefault();
+        visible[0]?.click();
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const next =
+        visible.indexOf(document.activeElement as HTMLAnchorElement) +
+        (e.key === "ArrowDown" ? 1 : -1);
+      (visible[next] ?? input).focus();
+    };
+    for (const event of ["pointerdown", "focusin"])
+      document.addEventListener(event, (e) => {
+        if (!menu.contains(e.target as Node)) menu.open = false;
+      });
+  }
+</script>
+<style>
+  main {
+    width: min(1060px, 90vw);
+    margin: 32px auto 96px;
+  }
+  h1 {
+    font-size: clamp(36px, 5vw, 60px);
+    margin: 32px 0 14px;
+  }
+  main > p {
+    margin: 0 0 40px;
+  }
+  .layout,
+  .empty {
+    padding-top: 38px;
+    border-top: 1px solid var(--line);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: clamp(36px, 7vw, 96px);
+    align-items: start;
+  }
+  aside {
+    position: sticky;
+    top: 108px;
+    z-index: 1;
+  }
+  details {
+    position: relative;
+    border: 0;
+    padding: 0;
+  }
+  summary {
+    background: #131317;
+    border: 1px solid #ffffff22;
+    border-radius: 8px;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  summary:after {
+    display: none;
+  }
+  details[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    width: 100%;
+    z-index: 2;
+    padding: 8px;
+    border-radius: 11px;
+  }
+  .search input {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    background: transparent;
+    color: white;
+    font: inherit;
+    font-size: 15px;
+    border-radius: 5px;
+  }
+  .list {
+    overflow-y: auto;
+    max-height: min(32svh, 280px);
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  .list a:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 4px;
+    color: #e0dfe8;
+  }
+  .list a:hover,
+  .list a[aria-current] {
+    background: #ffffff0c;
+  }
+  .list :global(svg) {
+    color: #cdbaff;
+  }
+  .list a:not([aria-current]) :global(svg) {
+    visibility: hidden;
+  }
+  .list small {
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  a:not(.btn) {
+    color: #c7badf;
+  }
+  .package p {
+    font-size: 13px;
+    margin: 12px 0 22px;
+  }
+  .btn {
+    width: 100%;
+    align-items: center;
+    min-height: 46px;
+    margin-bottom: 16px;
+  }
+  h2 {
+    font-size: 27px;
+  }
+  h2 span {
+    color: #aaa6bb;
+    font-size: 17px;
+    font-weight: 450;
+    letter-spacing: 0;
+  }
+  article {
+    overflow-wrap: anywhere;
+  }
+  h3 {
+    font-size: 18px;
+    margin-top: 30px;
+  }
+  article p {
+    color: #c1c0cc;
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 10px 0;
+  }
+  article a {
+    display: inline-block;
+    margin-top: 25px;
+  }
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    aside {
+      position: relative;
+      top: auto;
+    }
+    .layout {
+      padding-top: 22px;
+    }
+    main > p {
+      margin-bottom: 24px;
+    }
+  }
+  .banner {
+    display: grid;
+    grid-template-columns: 1fr 48%;
+    align-items: center;
+    padding: 12px 0 26px;
+  }
+  .banner p {
+    max-width: 420px;
+    margin: 0;
+    color: #b6b4c1;
+  }
+  .banner h1 {
+    margin: 0 0 18px;
+  }
+  .choose {
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+
+  .search,
+  label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 10px;
+    color: #b6b3c4;
+  }
+  .search {
+    border-bottom: 1px solid var(--line);
+  }
+  .search input {
+    padding: 10px 0;
+    outline: none;
+  }
+  .search:focus-within {
+    border-color: #a595dd;
+  }
+  label {
+    font-size: 13px;
+    min-height: 42px;
+    cursor: pointer;
+  }
+  label input {
+    accent-color: #bca7ff;
+    margin: 0;
+    cursor: pointer;
+  }
+  .list a:not([hidden]) {
+    padding: 0 9px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 7px;
+  }
+  .list a[aria-current] {
+    background: #b599ff15;
+    color: #e4d8ff;
+  }
+  .list time {
+    margin-left: auto;
+    font-size: 11px;
+    color: #a5a1b1;
+    font-variant-numeric: tabular-nums;
+  }
+  .list small {
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .list a:focus-visible {
+    outline-offset: -2px;
+  }
+  .rc,
+  .warning {
+    color: #efc59a;
+  }
+  .warning {
+    font-size: 14px;
+    padding-left: 14px;
+    border-left: 2px solid #c39771;
+    margin: 0 0 18px;
+  }
+  .warning a {
+    display: block;
+    margin-top: 5px;
+    text-decoration: underline;
+  }
+  article h2 {
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 19px;
+  }
+  article h2 span {
+    font:
+      500 14px ui-monospace,
+      monospace;
+    letter-spacing: 0;
+    color: #bfaee8;
+  }
+  article h3 {
+    font-size: 17px;
+    margin: 26px 0 10px;
+    letter-spacing: -0.015em;
+  }
+  article p {
+    color: #babac5;
+    line-height: 1.7;
+  }
+  article .point {
+    position: relative;
+    padding-left: 18px;
+  }
+  .point:before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 0.72em;
+    width: 4px;
+    height: 4px;
+    background: #b29bdd;
+    border-radius: 50%;
+  }
+  @media (max-width: 760px) {
+    .banner {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding-top: 24px;
+    }
+    .banner :global(.art) {
+      max-width: 420px;
+      width: 100%;
+      margin: auto;
+    }
+    .layout {
+      gap: 38px;
+    }
+    main {
+      margin-top: 20px;
+    }
+    .list a:not([hidden]) {
+      gap: 5px;
+      padding-inline: 5px;
+    }
+    article h2 {
+      font-size: 23px;
+    }
+    .search input {
+      font-size: 16px;
+    }
+  }
+</style>

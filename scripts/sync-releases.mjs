@@ -22,9 +22,15 @@ for (const name of [
   const repo = "Loco-CTO/" + name;
   const path = "repos/" + repo + "/releases";
   const pages = api(path + "?per_page=100", "--paginate", "--slurp");
-  const releases = pages
+  const candidate = /-rc[.-]?\d+$/i;
+  const published = pages
     .flat()
-    .filter((r) => !r.draft && !r.prerelease && r.published_at)
+    .filter(
+      (r) =>
+        !r.draft &&
+        r.published_at &&
+        (!r.prerelease || candidate.test(r.tag_name)),
+    )
     .map((r) => ({
       tag_name: r.tag_name,
       published_at: r.published_at,
@@ -48,10 +54,12 @@ for (const name of [
         .sort((a, b) => a.name.localeCompare(b.name, "en")),
     }))
     .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  const releases = published.filter((r) => !candidate.test(r.tag_name));
+  const candidates = published.filter((r) => candidate.test(r.tag_name));
   const latest = releases.length ? api(path + "/latest").tag_name : null;
   if (latest && !releases.some((r) => r.tag_name === latest))
     throw Error("Release list changed during sync for " + repo);
-  projects[name] = { latest, releases };
+  projects[name] = { latest, releases, candidates };
   console.log(name, releases.length, latest);
 }
 // Only write after every project was fetched successfully.

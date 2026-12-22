@@ -27,6 +27,22 @@ npm run preview
 
 Run `npm run format` to apply Prettier. Preview serves the latest static build from `dist/`. Rebuild after source changes.
 
+## Languages
+
+English is the source locale at `/`. Japanese uses `/ja/`. Astro generates both at build time. The Japanese routes reuse the English page components. The Japanese documentation interface lives at `/ja/docs` and falls back to English for each missing translation. Internal article links follow the locale. Release text stays in English.
+
+Edit messages in `src/i18n/en.ts` and `src/i18n/ja.ts`. Keep placeholder names identical. Run `npm run check:locales` before building and `npm run check:site` afterwards to verify locale links, search and metadata. Add a locale only when supported by the clients.
+
+## Search and page metadata
+
+Use Ctrl+K or Cmd+K to search the public site. The browser fetches `/search-index.json` on first use. Guides and their level-two headings are indexed automatically. Add other public routes to `src/scripts/site-index.ts`, which also supplies `/sitemap.xml`. Keep the mockups and error page out of that list.
+
+The production origin defaults to `https://zenstream.dev`. Set `SITE_URL` at build time to override it. The origin controls canonical URLs, social previews, robots.txt and the sitemap. Confirm domain ownership and DNS before publishing. The shared 1200 × 630 preview is generated at `/share.png`.
+
+## Site checks
+
+Run `npm run build` followed by `npm run check:site`. This validates the generated HTML, internal links, fragment targets, documentation sources, edit URLs, metadata, sitemap and search index. It does not request external URLs. GitHub Actions also runs lint and Astro type checks on pull requests and pushes to main.
+
 ## Deploy to Cloudflare Pages
 
 1. Push the source and lockfile to `Loco-CTO/zenstream-site` and connect the repository to a Cloudflare Pages project.
@@ -46,3 +62,21 @@ For notification setup or rotation, create a fine-grained token limited to the s
 The workflow needs permission to push changes to the default branch. Connect Cloudflare Pages to that branch for automatic deployment. Failed queries stop the sync before writing the file.
 
 To refresh locally, sign in with GitHub CLI and run `node scripts/sync-releases.mjs`. The generator reads published stable releases, uses GitHub's latest designation, and records SHA-256 digests when available. Review the generated diff before committing.
+
+## Translating documentation
+
+Create each guide in `src/content/guides/en/` first. Its filename determines the URL, and its `group` and positive `order` control navigation in every language. The special file `overview.md` supplies the docs landing page and needs no group or order.
+
+To translate a guide, add the same filename under `src/content/guides/ja/`, for example `ja/docker.md`. Include `title` and `description` in YAML frontmatter and translate the body. Keep linked section IDs consistent across languages. Until the file exists, the page, search index and GitHub edit link use the English source. Interface labels live in `src/i18n/en.ts` and `src/i18n/ja.ts`.
+
+### Translation review and dates
+
+Run `npm run check:translations` after adding a translated file. Review the English source, then copy the printed `sourceHash: …` line into the translation's YAML frontmatter. Commit both together. CI rejects missing or malformed hashes and warns when English changes. Only update the hash after reviewing the new source. Untranslated files need no marker.
+
+Guide dates use the latest Git commit touching the displayed Markdown file, in UTC. Use a full Git checkout for accurate history. Untracked files and builds without Git use the file modification date.
+
+### Pre-deployment checks
+
+Run `npm run build`, `npm run check:site` and `npm run test:browser`. Playwright starts and stops an isolated Astro preview. Windows uses installed Edge locally. Elsewhere install Chromium with `npx playwright install chromium`. CI tests both languages on desktop and an emulated mobile viewport.
+
+Pages reads `public/_headers` and `public/_redirects` from the built output. Only fingerprinted Astro assets have a one-year immutable cache. Release and search JSON must revalidate. The aliases `/downloads` and `/documentation` redirect to their canonical routes in both languages. After deploying, check the preview with `curl -I https://YOUR-PREVIEW.pages.dev/downloads` and inspect headers on a regular page and a hashed asset. Astro preview does not apply Pages rules.

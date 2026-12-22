@@ -13,13 +13,13 @@ export type Release = {
   published_at: string;
   assets: Asset[];
 };
-export function describe(data: Release, repo: string) {
+export function describe(data: Release, repo: string, lang = "en") {
   const assets = data.assets.filter(
     (a) =>
       a.browser_download_url.startsWith(repo + "/releases/download/") &&
       a.size > 0,
   );
-  const date = new Intl.DateTimeFormat("en-GB", {
+  const date = new Intl.DateTimeFormat(lang === "ja" ? "ja-JP" : "en-GB", {
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(new Date(data.published_at));
@@ -27,7 +27,10 @@ export function describe(data: Release, repo: string) {
 }
 export type Manifest = {
   schema: number;
-  projects: Record<string, { latest: string | null; releases: Release[] }>;
+  projects: Record<
+    string,
+    { latest: string | null; releases: Release[]; candidates: Release[] }
+  >;
 };
 export const formats = {
   android: /^zenstream-mobile-.*\.apk$/i,
@@ -40,13 +43,14 @@ export function fileInfo(
   project: Project,
   format: Format,
   release: ReturnType<typeof describe> | null,
+  t: import("../i18n/en").Messages,
 ) {
   const file = release?.assets.find((a) => formats[format].test(a.name));
   if (!file || !release)
     return {
       href: repos[project] + "/releases",
       label: "View releases",
-      meta: release ? "No matching installer" : "No stable release yet",
+      meta: release ? t.noInstaller : t.noStable,
     };
   return {
     href: file.browser_download_url,

@@ -1,0 +1,179 @@
+---
+import ExternalArrow from "@lucide/astro/icons/arrow-up-right";
+import DownArrow from "@lucide/astro/icons/arrow-down";
+import CloseIcon from "@lucide/astro/icons/x";
+import "../../styles/concepts.css";
+export function getStaticPaths() {
+  return ["cinema", "open", "zen", "aurora", "hybrid", "signal"].map(
+    (style, i) => ({
+      params: { style },
+      props: { i },
+    }),
+  );
+}
+const { i } = Astro.props;
+const names = [
+  "Cinematic Premium",
+  "Modern Open Source",
+  "Zen Minimalism",
+  "Aurora Glass",
+  "Cinematic Hybrid",
+  "Signal",
+];
+const titles = [
+  "Host your own media server.",
+  "Your library. Your infrastructure.",
+  "A home for your media.",
+  "Bring your own library.",
+  "Your media. Your server.",
+  "Stream your own media.",
+];
+const links = ["cinema", "open", "zen", "aurora", "hybrid", "signal"];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>ZenStream · {names[i]}</title>
+  </head>
+  <body class={Astro.params.style}>
+    <header>
+      <strong>
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M3 3h26L18 14h-8l5-5H3zM29 29H3l11-11h8l-5 5h12z" />
+        </svg>
+        ZenStream
+      </strong>
+      <a href="#library">Architecture</a>
+      <a href="#about">How it works</a>
+      <button class="guide">
+        What you need <ExternalArrow size={14} />
+      </button>
+    </header>
+    <main>
+      <section class="hero">
+        {i === 5 && (
+          <div class="waves" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, j) => (
+              <i style={`--j:${j};--length:${100 - Math.abs(j - 4) * 15}%`} />
+            ))}
+          </div>
+        )}
+        <div class="copy">
+          <small>
+            <b></b> Open source &nbsp; / &nbsp; Self-hosted
+          </small>
+          <h1>{titles[i]}</h1>
+          <p>
+            ZenStream is an open-source media server for streaming your own
+            movies, TV series and music from hardware you control.
+          </p>
+          <div class="actions">
+            <a class="cta" href="#about">
+              How it works <DownArrow size={14} />
+            </a>
+            <button class="guide">What you need</button>
+          </div>
+        </div>
+      </section>
+      <section id="about">
+        <small>How it works</small>
+        <h2>From your server to your screen.</h2>
+        <div class="facts">
+          {[
+            [
+              "01",
+              "Run the server",
+              "Install ZenStream Orchestrator on the machine that will serve your media.",
+            ],
+            [
+              "02",
+              "Connect your files",
+              "Give the server access to the folders where you keep your movies, shows and albums.",
+            ],
+            [
+              "03",
+              "Open the client",
+              "Connect the ZenStream client to your server to browse your collection and play a file.",
+            ],
+          ].map(([num, title, body]) => (
+            <article>
+              <small>{num}</small>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section id="library">
+        <small>Architecture</small>
+        <h2>What runs where?</h2>
+        {[
+          [
+            "Your storage",
+            "Your media files stay on storage you manage. The server needs access to those files.",
+          ],
+          [
+            "ZenStream Orchestrator",
+            "The backend runs on your server and delivers your media to the client.",
+          ],
+          [
+            "ZenStream client",
+            "The interface you use to choose a movie, watch a series or listen to music.",
+          ],
+        ].map(([label, detail], n) => (
+          <details open={n === 0}>
+            <summary>{label}</summary>
+            <p>{detail}</p>
+          </details>
+        ))}
+      </section>
+    </main>
+    <nav aria-label="Compare homepage concepts">
+      {links.map((link, n) => (
+        <a
+          href={`/mockups/${link}/`}
+          aria-current={n === i ? "page" : undefined}
+          title={names[n]}
+        >
+          0{n + 1}
+          {n === i && <span>{names[n]}</span>}
+        </a>
+      ))}
+    </nav>
+    <dialog>
+      <form method="dialog">
+        <button aria-label="Close">
+          <CloseIcon size={18} />
+        </button>
+      </form>
+      <small>Self-hosting</small>
+      <h2>What you need</h2>
+      <p>
+        A machine to run ZenStream Orchestrator, your own media files and a
+        device running the ZenStream client.
+      </p>
+      <p>
+        Keep the server running while you stream. ZenStream provides the
+        software. You supply the collection.
+      </p>
+    </dialog>
+    <script>
+      const dialog = document.querySelector("dialog")!;
+      document
+        .querySelectorAll(".guide")
+        .forEach((btn) =>
+          btn.addEventListener("click", () => dialog.showModal()),
+        );
+    </script>
+  </body>
+</html>

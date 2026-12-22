@@ -1,0 +1,843 @@
+---
+import { guideDate } from "../../scripts/guide-dates";
+import Pencil from "@lucide/astro/icons/pencil";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { web, server } from "../../scripts/releases";
+import Search from "@lucide/astro/icons/search";
+import Arrow from "@lucide/astro/icons/arrow-right";
+import Chevron from "@lucide/astro/icons/chevron-down";
+import Copy from "@lucide/astro/icons/copy";
+import Check from "@lucide/astro/icons/check";
+
+import { getEntry, render } from "astro:content";
+import { guidePaths } from "../../scripts/guide-paths";
+import { localPath } from "../../i18n/config";
+import { messages, groupLabel } from "../../i18n";
+import GuideBody from "../../components/GuideBody.astro";
+export function getStaticPaths() {
+  return guidePaths();
+}
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+const guideUrl = (id?: string) => localPath(id ? "/docs/" + id : "/docs", lang);
+import type { InferGetStaticPropsType } from "astro";
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { index, overview } = Astro.props;
+const id = Astro.params.guide;
+const page = index.find((d) => d.id === id);
+const selected = page ?? overview;
+const entry = await getEntry("guides", selected.entryId);
+if (!entry) throw new Error(selected.entryId);
+const { Content } = await render(entry);
+const groups = [...new Set(index.map((d) => d.group))];
+const source = entry.filePath ?? "src/content/guides/" + entry.id + ".md";
+const updated = guideDate(entry.id);
+const editUrl =
+  "https://github.com/Loco-CTO/zenstream-site/edit/main/" +
+  source.replaceAll("\\", "/").split("/").map(encodeURIComponent).join("/");
+const adjacent = index.indexOf(page!);
+const toc = page
+  ? page.sections
+  : groups.map((group) => [
+      group.toLowerCase().replaceAll(" ", "-"),
+      groupLabel(group, lang),
+    ]);
+---
+
+<BaseLayout
+  description={page?.description ?? overview.description}
+  title={(page ? page.title + " · " : "") + overview.title}
+>
+  <SiteHeader />
+  <main>
+    <aside>
+      <button class="toggle" aria-controls="topics" aria-expanded="false">
+        {page?.title ?? t.guideBrowse} <Chevron size={16} />
+      </button>
+      <div id="topics">
+        <div class="search">
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder={t.guideSearch}
+            aria-label={t.guideSearch}
+          />
+          <kbd>/</kbd>
+        </div>
+        <a
+          class="overview"
+          href={guideUrl()}
+          aria-current={!page ? "page" : undefined}
+        >
+          {t.guideOverview}
+        </a>
+        {groups.map((group) => (
+          <details
+            class="group"
+            open={group === (page?.group ?? groups[0])}
+            data-initial={String(group === (page?.group ?? groups[0]))}
+          >
+            <summary>
+              {groupLabel(group, lang)}
+              <Chevron size={14} />
+            </summary>
+            {index
+              .filter((d) => d.group === group)
+              .map((d) => (
+                <a
+                  href={guideUrl(d.id)}
+                  aria-current={d.id === id ? "page" : undefined}
+                  data-search={[
+                    d.title,
+                    d.description,
+                    d.group,
+                    d.title,
+                    d.description,
+                    groupLabel(d.group, lang),
+                  ]
+                    .join(" ")
+                    .toLowerCase()}
+                  data-sections={JSON.stringify(d.sections)}
+                >
+                  {d.title}
+                  <small></small>
+                </a>
+              ))}
+          </details>
+        ))}
+        <p hidden role="status">
+          {t.guideEmpty}
+        </p>
+      </div>
+    </aside>
+    <div class="content">
+      {page && (
+        <div class="crumb">
+          <a href={guideUrl()}>{t.docs}</a> /{" "}
+          <span>{groupLabel(page.group, lang)}</span>
+        </div>
+      )}
+      <h1 lang={selected.language}>{page?.title ?? overview.title}</h1>
+      <p class="lead" lang={selected.language}>
+        {page?.description ?? overview.description}
+      </p>
+      {page ? (
+        <>
+          <article lang={selected.language}>
+            <GuideBody>
+              <Content />
+            </GuideBody>
+          </article>
+          <template id="copy">
+            <div class="command">
+              <button aria-label={t.guideCopy} title={t.guideCopy}>
+                <Copy size={16} />
+                <Check size={16} />
+              </button>
+            </div>
+          </template>
+          <nav class="adjacent" aria-label={t.guideNavigation}>
+            {[index[adjacent - 1], index[adjacent + 1]].map(
+              (d, i) =>
+                d && (
+                  <a href={guideUrl(d.id)}>
+                    <small>{i ? t.guideNext : t.guidePrevious}</small>
+                    {d.title}
+                  </a>
+                ),
+            )}
+          </nav>
+        </>
+      ) : (
+        <>
+          <section class="quick" lang={selected.language}>
+            <GuideBody>
+              <Content />
+            </GuideBody>
+          </section>
+          {groups.map((group, i) => (
+            <section id={toc[i]?.[0]}>
+              <h2>{groupLabel(group, lang)}</h2>
+              {index
+                .filter((d) => d.group === group)
+                .map((d) => (
+                  <a class="row" href={guideUrl(d.id)}>
+                    <strong>{d.title}</strong>
+                    <span>{d.description}</span>
+                    <Arrow size={15} />
+                  </a>
+                ))}
+            </section>
+          ))}
+        </>
+      )}
+      <div class="guide-meta">
+        <span>
+          {t.guideUpdated}{" "}
+          <time datetime={updated}>
+            {new Intl.DateTimeFormat(lang, {
+              dateStyle: "medium",
+              timeZone: "UTC",
+            }).format(new Date(updated))}
+          </time>
+        </span>
+        <a
+          class="edit"
+          href={editUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Pencil size={14} />
+          {t.guideEdit}
+        </a>
+      </div>
+    </div>
+    <nav class="toc" aria-label={t.guideToc}>
+      <strong>{t.guideToc}</strong>
+      {toc.map(([slug, text]) => (
+        <a href={"#" + slug}>{text!}</a>
+      ))}
+    </nav>
+  </main>
+  <SiteFooter web={web} server={server} />
+</BaseLayout>
+<script>
+  import { messages } from "../../i18n";
+  const t = messages(document.documentElement.lang);
+  for (const table of document.querySelectorAll("article table")) {
+    const labels = Array.from(
+      table.querySelectorAll("th"),
+      (th) => th.textContent,
+    );
+    for (const row of table.querySelectorAll("tbody tr")) {
+      row.querySelectorAll("td").forEach((td, i) => {
+        const label = labels[i] ?? "";
+        td.dataset.label = /^(what |effect|purpose|use$|alternative)/i.test(
+          label,
+        )
+          ? ""
+          : label;
+      });
+    }
+    table.classList.add("labelled");
+  }
+  const template = document.querySelector<HTMLTemplateElement>("#copy");
+  if (template)
+    for (const pre of document.querySelectorAll("article pre")) {
+      const wrapper = template.content.firstElementChild!.cloneNode(
+        true,
+      ) as HTMLElement;
+      pre.replaceWith(wrapper);
+      wrapper.prepend(pre);
+    }
+
+  const aside = document.querySelector("aside")!;
+  window.addEventListener("pageshow", () => {
+    if (search.value) filter();
+  });
+  const toggle = aside.querySelector("button")!;
+  const search = aside.querySelector("input")!;
+  const groups = aside.querySelectorAll<HTMLDetailsElement>(".group");
+  function expand(open: boolean) {
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  toggle.onclick = () =>
+    expand(toggle.getAttribute("aria-expanded") !== "true");
+  function filter() {
+    aside.scrollTop = 0;
+    const words = search.value.toLowerCase().trim().split(/\s+/);
+    for (const group of groups) {
+      const links = Array.from(group.querySelectorAll("a"));
+      const query = search.value.trim();
+      links.forEach((a) => {
+        const sections = JSON.parse(a.dataset.sections!) as string[][];
+        const keywords = [
+          a.dataset.search,
+          a.firstChild?.textContent,
+          group.querySelector("summary")?.textContent,
+        ]
+          .join(" ")
+          .toLowerCase();
+        const hit = sections.find(([, title, body]) =>
+          words.every((w) =>
+            [keywords, title, body].join(" ").toLowerCase().includes(w),
+          ),
+        );
+        const direct = words.every((w) => keywords.includes(w));
+        a.hidden = !direct && !hit;
+        a.hash = !direct && hit ? "#" + hit[0] : "";
+        a.querySelector("small")!.textContent = !direct && hit ? hit[1]! : "";
+      });
+      group.open = query ? true : group.dataset.initial === "true";
+      group.hidden = links.every((a) => a.hidden);
+    }
+    aside.querySelector("p")!.hidden = !!aside.querySelector(
+      ".group a:not([hidden])",
+    );
+  }
+  search.oninput = filter;
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (
+      e.key === "/" &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      document.activeElement !== search
+    ) {
+      e.preventDefault();
+      expand(true);
+      search.focus();
+      search.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Escape") {
+      search.value = "";
+      filter();
+      expand(false);
+      search.blur();
+    } else if (e.key === "Enter" && document.activeElement === search)
+      aside.querySelector<HTMLAnchorElement>(".group a:not([hidden])")?.click();
+  });
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    ".command button",
+  )) {
+    btn.onclick = async () => {
+      const command = btn.parentElement!.querySelector("code")!.textContent!;
+      try {
+        await navigator.clipboard.writeText(command);
+        btn.dataset.done = "";
+        btn.setAttribute("aria-label", t.guideCopied);
+        setTimeout(() => {
+          delete btn.dataset.done;
+          btn.setAttribute("aria-label", t.guideCopy);
+        }, 1600);
+      } catch {
+        window.prompt(t.guideCopy, command);
+      }
+    };
+  }
+  const navLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>(".toc a"),
+  );
+  const targets = navLinks.map((a) =>
+    document.getElementById(decodeURIComponent(a.hash.slice(1))),
+  );
+  function mark() {
+    let current = 0;
+    targets.forEach((el, i) => {
+      if (el && el.getBoundingClientRect().top <= 145) current = i;
+    });
+    navLinks.forEach((a, i) => a.classList.toggle("active", current === i));
+  }
+  mark();
+  window.addEventListener("scroll", mark, { passive: true });
+</script>
+<style>
+  main {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 180px;
+    width: min(1280px, 93%);
+    margin: 42px auto 110px;
+    gap: clamp(32px, 4vw, 72px);
+    align-items: start;
+  }
+  aside,
+  .toc {
+    position: sticky;
+    top: 104px;
+    max-height: calc(100svh - 125px);
+    overflow: auto;
+    font-size: 14px;
+  }
+  aside {
+    padding-right: 10px;
+  }
+  .toggle,
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .search,
+  .command {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #101014;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 10px 12px;
+    color: #a8a6b1;
+  }
+  .search input {
+    min-width: 0;
+    width: 100%;
+    font: inherit;
+    background: none;
+    color: white;
+    outline: 0;
+    border: none;
+  }
+  .search:focus-within {
+    border-color: #a899d9;
+  }
+  .overview,
+  .group a:not([hidden]) {
+    display: block;
+    padding: 7px 10px;
+    color: #aaaab5;
+    line-height: 1.45;
+  }
+  .overview {
+    margin: 17px 0 6px;
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 550;
+    color: #dddde6;
+    padding: 10px;
+  }
+  details[open] summary :global(svg) {
+    rotate: 180deg;
+  }
+  .group a {
+    border-left: 1px solid var(--line);
+    margin-left: 11px;
+    padding-left: 15px !important;
+  }
+  aside a[aria-current],
+  aside a:hover,
+  .toc a.active,
+  .toc a:hover {
+    color: #d3c2ff;
+    border-color: #ad93ff;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    color: #9695a3;
+  }
+  .toc {
+    display: grid;
+    gap: 12px;
+    line-height: 1.45;
+    font-size: 13px;
+  }
+  .toc a {
+    color: #a6a5af;
+  }
+  .crumb {
+    font-size: 14px;
+    color: #aaa8b4;
+    margin: 4px 0 15px;
+  }
+  h1 {
+    font-size: clamp(32px, 3.2vw, 44px);
+    letter-spacing: -0.045em;
+    line-height: 1.15;
+  }
+  .lead {
+    font-size: 18px;
+    color: #bcbac6;
+    line-height: 1.55;
+    margin: 16px 0 30px;
+  }
+  section {
+    scroll-margin-top: 115px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+  }
+  section :global(h2) {
+    font-size: 23px;
+    letter-spacing: -0.035em;
+    margin-bottom: 14px;
+  }
+  .quick :global(ol) {
+    padding-left: 22px;
+    line-height: 1.65;
+    color: #cccbd3;
+  }
+  .quick :global(li) {
+    margin: 9px 0;
+  }
+  .quick :global(a),
+  .adjacent a {
+    color: #cabbff;
+  }
+  .quick :global(a):hover {
+    text-decoration: underline;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(140px, 30%) 1fr 18px;
+    gap: 18px;
+    padding: 14px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    align-items: baseline;
+  }
+  .row + .row {
+    border-top: 1px solid #ffffff0c;
+  }
+  .row span {
+    color: #aaaab5;
+  }
+  .row:hover,
+  .row:hover span {
+    color: #cdc0fa;
+  }
+  .adjacent {
+    display: flex;
+    justify-content: space-between;
+    padding: 24px 0;
+    gap: 15px;
+  }
+  .adjacent a:last-child:not(:first-child) {
+    text-align: right;
+  }
+  .command {
+    margin-top: 20px;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .command button {
+    display: grid;
+    padding: 8px;
+    place-items: center;
+    color: #b9b3cd;
+  }
+  .command button :global(svg) {
+    grid-area: 1/1;
+  }
+  .command button:not([data-done]) :global(svg:last-child),
+  .command button[data-done] :global(svg:first-child) {
+    opacity: 0;
+  }
+  article :global(pre) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 6px;
+    margin: 0;
+    background: none !important;
+    border: 0;
+    font-size: 14px;
+    min-width: 0;
+  }
+  .content {
+    min-width: 0;
+  }
+  article :global(a) {
+    color: #c5b5f6;
+  }
+  .toc a:hover,
+  article :global(a:hover) {
+    text-decoration: underline;
+  }
+  article {
+    color: #bdbcc6;
+    line-height: 1.72;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 24px;
+  }
+  article :global(h2) {
+    scroll-margin-top: 110px;
+    border-top: 1px solid var(--line);
+    padding-top: 32px;
+    margin: 32px 0 14px;
+    color: #fafafa;
+    font-size: clamp(22px, 3vw, 27px);
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+  }
+  article :global(p) {
+    margin: 14px 0;
+    max-width: 72ch;
+  }
+  article :global(strong) {
+    color: white;
+  }
+  article :global(:not(pre) > code) {
+    font-size: 0.9em;
+    color: #d7cdf8;
+    background: #17151e;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  article :global(table) {
+    display: block;
+    overflow: auto;
+    font-size: 14px;
+    border-collapse: collapse;
+  }
+  article :global(:is(td, th)) {
+    text-align: left;
+    vertical-align: top;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    min-width: 110px;
+    overflow-wrap: normal;
+  }
+  article :global(th) {
+    background: #121216;
+    color: white;
+  }
+  article :global(td:first-child) {
+    font-family: monospace;
+    color: #ded6fa;
+  }
+
+  article :global(table) {
+    max-width: 100%;
+    border-spacing: 0;
+  }
+  article :global(td) {
+    overflow-wrap: anywhere;
+    min-width: 105px;
+  }
+  article :global(td:first-child) {
+    min-width: 145px;
+  }
+  article :global(pre) {
+    white-space: pre;
+    overflow: auto;
+    overflow-wrap: normal;
+  }
+  @media (max-width: 1100px) {
+    main {
+      grid-template-columns: 210px minmax(0, 1fr);
+    }
+    .toc {
+      display: none;
+    }
+  }
+  @media (max-width: 800px) {
+    main {
+      grid-template-columns: minmax(0, 1fr);
+      width: 90%;
+      gap: 22px;
+      margin-top: 20px;
+    }
+    aside {
+      position: static;
+      max-height: none;
+      padding: 0;
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .toggle[aria-expanded="false"] + div {
+      display: none;
+    }
+    #topics {
+      margin-top: 12px;
+    }
+    .search input {
+      font-size: 16px;
+    }
+    .row {
+      grid-template-columns: 1fr 20px;
+      gap: 5px;
+    }
+    .row span {
+      grid-column: 1;
+    }
+    .row :global(svg) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .lead {
+      font-size: 16px;
+    }
+  }
+  aside .group {
+    border: 0;
+    margin: 2px 0;
+  }
+  aside .group::details-content {
+    transition: none;
+  }
+  aside .group summary,
+  .overview {
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    padding: 7px 10px;
+    color: #c5c5ce;
+    border-radius: 5px;
+  }
+  aside .group summary:hover,
+  aside a:hover {
+    background: #ffffff09;
+    color: white;
+  }
+  aside .group summary :global(svg.lucide) {
+    transform: rotate(-90deg);
+    rotate: none;
+    color: #898992;
+    transition: transform 0.15s;
+  }
+  aside .group[open] summary :global(svg.lucide) {
+    transform: rotate(0deg);
+  }
+  aside .group[open] summary {
+    color: #fafafa;
+  }
+  aside .group a:not([hidden]) {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    margin-left: 15px;
+    padding-block: 6px;
+    color: #a6a6b1;
+  }
+  aside .group a[aria-current]:not([hidden]),
+  aside .overview[aria-current] {
+    color: #d1c2ff;
+    background: #ae99ff10;
+    border-color: #bea7ff;
+  }
+  aside .overview {
+    margin: 14px 0 2px;
+  }
+  aside .group[open] {
+    padding-bottom: 5px;
+  }
+  article :global(p) {
+    color: #c0bfc9;
+  }
+  section {
+    border-bottom: 0;
+  }
+  @media (max-width: 800px) {
+    aside .group summary,
+    aside .group a:not([hidden]) {
+      padding-block: 11px;
+    }
+  }
+  main section {
+    width: 100%;
+    margin: 0;
+  }
+  main .toc {
+    margin: 0;
+    gap: 11px;
+    flex-direction: column;
+    align-items: start;
+  }
+  main .toc a {
+    font-size: 13px;
+    font-weight: 400;
+  }
+  main .toc strong {
+    color: #eee;
+    font-weight: 550;
+  }
+  main article :global(a),
+  .quick :global(a) {
+    font-size: inherit;
+  }
+  @media (min-width: 1101px) {
+    main .toc {
+      display: flex;
+    }
+  }
+  @media (max-width: 1100px) {
+    main .toc {
+      display: none;
+    }
+  }
+  article :global(th) {
+    font-size: 13px;
+    color: #eee;
+  }
+  article :global(td) {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  article :global(tr:hover td) {
+    background: #ffffff04;
+  }
+  article :global(td:first-child) {
+    font-family: inherit;
+  }
+  @media (max-width: 600px) {
+    article :global(table.labelled:has(th:nth-child(3))) {
+      display: block;
+      overflow: visible;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) tbody) {
+      display: block;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) tr) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 0;
+      gap: 6px 10px;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) td) {
+      border: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) td:first-child) {
+      font-weight: 600;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) td:nth-child(2)) {
+      color: #cdc0f0;
+      max-width: 135px;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) td:nth-child(n + 3)) {
+      grid-column: 1/-1;
+    }
+    article :global(table.labelled:has(th:nth-child(3)) thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    article
+      :global(
+        table.labelled:has(th:nth-child(3)) td:not(:first-child)::before
+      ) {
+      content: attr(data-label) " ";
+      color: #95939e;
+      font-size: 12px;
+    }
+  }
+  .guide-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 18px;
+    margin-top: 24px;
+    color: #9898a4;
+    font-size: 13px;
+  }
+  .edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #aaa9b4;
+    padding: 12px 0;
+  }
+  .edit:hover,
+  .edit:focus-visible {
+    color: #d1c2ff;
+  }
+</style>

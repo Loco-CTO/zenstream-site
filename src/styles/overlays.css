@@ -1,0 +1,37 @@
+dialog,
+[data-glass] {
+  border: 1px solid #ffffff26;
+  background: #141419;
+  box-shadow:
+    inset 0 1px 0 #ffffff0f,
+    0 8px 24px #0003,
+    0 24px 64px #0006;
+}
+dialog::backdrop {
+  background: rgb(3 3 7 / 58%);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    dialog,
+    [data-glass] {
+      background:
+        linear-gradient(140deg, #f2efff0c, transparent 46%, #9482ea06),
+        rgb(16 16 23 / 66%);
+      -webkit-backdrop-filter: blur(26px) saturate(145%);
+      backdrop-filter: blur(26px) saturate(145%);
+    }
+    dialog::backdrop {
+      background: rgb(3 3 7 / 44%);
+      -webkit-backdrop-filter: blur(5px);
+      backdrop-filter: blur(5px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  dialog,
+  [data-glass] {
+    background: Canvas;
+    border-color: CanvasText;
+    backdrop-filter: none;
+  }
+}

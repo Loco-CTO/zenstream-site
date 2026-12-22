@@ -1,4 +1,8 @@
 ---
+import { messages, nameIn } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
 import Server from "@lucide/astro/icons/server";
 import Web from "@lucide/astro/icons/app-window";
 import Mobile from "@lucide/astro/icons/smartphone";
@@ -21,13 +25,10 @@ const repos = [
 
 <section id="source" aria-labelledby="code-heading">
   <div class="lead">
-    <h2 id="code-heading">Explore the code.</h2>
-    <p>
-      Start with the server or dive into a client. Open a repository on GitHub
-      or copy its Git command to work locally.
-    </p>
+    <h2 id="code-heading">{t.sourceTitle}</h2>
+    <p>{t.sourceBody}</p>
     <a href={web + "-orchestrator/issues"}>
-      Browse server issues <Arrow size={15} />
+      {t.issues} <Arrow size={15} />
     </a>
   </div>
   <div class="repositories">
@@ -42,8 +43,8 @@ const repos = [
           <Arrow size={17} />
         </a>
         <button
-          title="Copy clone command"
-          aria-label={"Copy clone command for " + title}
+          title={t.clone}
+          aria-label={nameIn(t.cloneFor, title)}
           data-command={"git clone " + web + suffix + ".git"}
         >
           <Copy size={16} />
@@ -53,11 +54,14 @@ const repos = [
     ))}
     <div class="hint">
       <Branch size={15} />
-      <span role="status">Copy a clone command</span>
+      <span role="status">{t.cloneHint}</span>
     </div>
   </div>
 </section>
 <script>
+  import { messages } from "../i18n";
+  const t = messages(document.documentElement.lang);
+
   const panel = document.querySelector<HTMLElement>(".repositories")!;
   const hint = panel.querySelector<HTMLElement>("[role=status]")!;
   let timeout = 0;
@@ -67,7 +71,7 @@ const repos = [
       if (!timeout) hint.textContent = command;
     };
     const restore = () => {
-      if (!timeout) hint.textContent = "Copy a clone command";
+      if (!timeout) hint.textContent = t.cloneHint;
     };
     button.onfocus = button.onmouseenter = preview;
     button.onblur = button.onmouseleave = restore;
@@ -77,7 +81,7 @@ const repos = [
       try {
         await navigator.clipboard.writeText(command);
         button.classList.add("done");
-        hint.textContent = "Copied · " + command;
+        hint.textContent = t.copiedShort + command;
       } catch {
         hint.textContent = command;
         const range = document.createRange();

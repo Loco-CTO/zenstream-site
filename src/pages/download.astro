@@ -1,10 +1,15 @@
 ---
+import { messages, localPath, nameIn } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
 import ReleaseHistory from "../components/ReleaseHistory.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Copy from "@lucide/astro/icons/copy";
-import Check from "@lucide/astro/icons/check";
+import DownloadArt from "../components/DownloadArt.astro";
+import Archive from "@lucide/astro/icons/archive";
+import Chevron from "@lucide/astro/icons/chevron-right";
 import Phone from "@lucide/astro/icons/smartphone";
 import Monitor from "@lucide/astro/icons/monitor";
 import Browser from "@lucide/astro/icons/app-window";
@@ -23,19 +28,21 @@ import {
 } from "../scripts/releases";
 import data from "../data/releases.json";
 const manifest: Manifest = data;
-function current(project: Project) {
-  const repo = repos[project];
+function current(project: Project | "web") {
+  const repo = project === "web" ? web : repos[project];
   const group = manifest.projects[repo.split("/").pop()!]!;
   const release = group.releases.find((r) => r.tag_name === group.latest);
-  return release ? describe(release, repo) : null;
+  return release ? describe(release, repo, lang) : null;
 }
 const android = current("android"),
+  browser = current("web"),
   desktop = current("desktop"),
   orchestrator = current("server");
 const groups = [
   {
-    title: "Apps",
-    description: "Connect to your server to watch or listen.",
+    title: t.apps,
+    setupRelease: browser,
+    description: t.appsBody,
     rows: [
       {
         title: "Android",
@@ -55,17 +62,18 @@ const groups = [
   },
   {
     title: "Orchestrator",
-    description: "Host your library on a Windows x64 server.",
+    setupRelease: orchestrator,
+    description: t.serverDownload,
     rows: [
       {
-        title: "Installer",
+        title: t.installerTitle,
         Icon: Server,
         project: "server",
         format: "installer",
         release: orchestrator,
       },
       {
-        title: "Portable",
+        title: t.portableTitle,
         Icon: Package,
         project: "server",
         format: "portable",
@@ -76,406 +84,172 @@ const groups = [
 ] as const;
 ---
 
-<BaseLayout title="Download ZenStream — Apps and Orchestrator">
+<BaseLayout description={t.downloadDesc} title={t.downloadSEO}>
   <SiteHeader />
   <main>
-    <h1>Downloads</h1>
+    <div class="heading">
+      <h1>{t.downloads}</h1>
+      <a href={localPath("/download/archive", lang)}>
+        <Archive size={16} /> {t.previous}
+      </a>
+    </div>
     <div class="grid">
-      {groups.map(({ title, description, rows }, i) => (
-        <section>
+      {groups.map(({ title, description, rows, setupRelease }, i) => (
+        <section class="panel">
           <h2>{title}</h2>
           <p>{description}</p>
-          <div class="panel">
-            <div class="art" aria-hidden="true">
-              <svg viewBox="0 0 440 166">
-                <defs>
-                  <linearGradient id={"metal" + i} x2=".8" y2="1">
-                    <stop stop-color="#544875" />
-                    <stop offset=".36" stop-color="#211e32" />
-                    <stop offset="1" stop-color="#0c0c12" />
-                  </linearGradient>
-                  <linearGradient id={"rim" + i}>
-                    <stop stop-color="#52466f" />
-                    <stop offset=".38" stop-color="#ded4ff" />
-                    <stop offset=".76" stop-color="#9985db" />
-                    <stop offset="1" stop-color="#49435d" />
-                  </linearGradient>
-                </defs>
-                <g stroke={"url(#rim" + i + ")"} fill={"url(#metal" + i + ")"}>
-                  {i === 0 ? (
-                    <g class="devices">
-                      <defs>
-                        <linearGradient id="night" x2=".3" y2="1">
-                          <stop stop-color="#17152b" />
-                          <stop offset="1" stop-color="#9579cf" />
-                        </linearGradient>
-                        <g id="landscape" stroke="none">
-                          <rect width="160" height="80" fill="url(#night)" />
-                          <circle cx="104" cy="34" r="17" fill="#eadfff" />
-                          <path
-                            fill="#55427d"
-                            d="M0 34 25 19 63 47 84 31 124 53 160 35V80H0Z"
-                          />
-                          <path
-                            fill="#2a2147"
-                            d="M0 56 53 30 96 59 133 27 160 40V80H0Z"
-                          />
-                          <path
-                            fill="#100f20"
-                            d="M0 44 41 54 78 70 160 43V80H0Z"
-                          />
-                        </g>
-                      </defs>
-                      <g class="device phone">
-                        {Array.from({ length: 11 }, (_, i) => 10 - i).map(
-                          (y) => (
-                            <rect
-                              transform={`matrix(.84 -.36 .78 .46 112 ${91 + y})`}
-                              width="182"
-                              height="82"
-                              rx="15"
-                              stroke={
-                                y === 10 || y === 0 ? "url(#rim0)" : "none"
-                              }
-                              fill={y ? "url(#metal0)" : "#29243d"}
-                            />
-                          ),
-                        )}
-                        <g transform="matrix(.84 -.36 .78 .46 112 91)">
-                          <rect
-                            x="5"
-                            y="5"
-                            width="172"
-                            height="72"
-                            rx="12"
-                            fill="#100f1c"
-                            stroke="#716790"
-                          />
-                          <circle
-                            cx="11"
-                            cy="41"
-                            r="2"
-                            fill="#050509"
-                            stroke="none"
-                          />
-                          <svg
-                            x="19"
-                            y="14"
-                            width="54"
-                            height="54"
-                            viewBox="48 0 80 80"
-                          >
-                            <use href="#landscape" />
-                          </svg>
-                          {Array.from({ length: 27 }, (_, n) => (
-                            <path
-                              class="beat"
-                              style={`--n:${n}`}
-                              d={`M${85 + n * 3} 31v${-5 - Math.sin(n * 0.51) ** 2 * 14}`}
-                              stroke={n < 15 ? "#c3afff" : "#554b75"}
-                              stroke-width="1.8"
-                              stroke-linecap="round"
-                            />
-                          ))}
-                          <g fill="#d6caff" stroke="none">
-                            <path d="M120 42L136 52 120 62Z M104 46L95 52 104 58Z M149 46L158 52 149 58Z" />
-                          </g>
-                        </g>
-                      </g>
-                      <g class="device computer">
-                        <path d="M177 140L199 132 262 142 240 150Z M177 140V144L240 154 262 146V142L240 150Z M240 150V154" />
-                        <path d="M207 92V133L201 138 224 142 230 137V96Z M230 137L236 135V94L230 96Z M224 142L230 140 236 135" />
-                        <g transform="matrix(.96 .15 0 .87 137 12)">
-                          <rect x="5" y="-2" width="174" height="98" rx="6" />
-                          <rect width="174" height="98" rx="5" />
-                          <use href="#landscape" x="7" y="6" />
-                          <path d="M19 75H154" stroke="#635780" />
-                          <path
-                            d="M19 75H81"
-                            stroke="#eee7ff"
-                            stroke-width="2"
-                          />
-                          <circle cx="81" cy="75" r="2" fill="white" />
-                        </g>
-                      </g>
-                      <g class="device window">
-                        <g transform="matrix(1 -.16 0 1 122 44)">
-                          <rect x="-5" y="-3" width="198" height="112" rx="8" />
-                          <rect
-                            width="198"
-                            height="112"
-                            rx="8"
-                            fill="#110f1c"
-                          />
-                          <path d="M0 19H198M31 19V112" stroke="#463e60" />
-                          {[10, 17, 24].map((x) => (
-                            <circle
-                              cx={x}
-                              cy="10"
-                              r="1.8"
-                              fill="#bdb1de"
-                              stroke="none"
-                            />
-                          ))}
-                          <rect
-                            x="51"
-                            y="6"
-                            width="112"
-                            height="8"
-                            rx="4"
-                            stroke="none"
-                            fill="#312a49"
-                          />
-                          <path
-                            d="M12 32L21 37 12 42Z"
-                            fill="#c8b7ef"
-                            stroke="none"
-                          />
-                          <path
-                            d="M10 55H21M10 66H21M10 77H21"
-                            stroke-width="2"
-                            stroke="#756594"
-                          />
-                          <svg
-                            x="39"
-                            y="26"
-                            width="151"
-                            height="48"
-                            viewBox="0 14 160 51"
-                          >
-                            <use href="#landscape" />
-                          </svg>
-                          <path
-                            d="M49 43L62 50 49 57Z"
-                            stroke="none"
-                            fill="#fff"
-                          />
-                          <path d="M46 69H181" stroke="#554a75" />
-                          <path d="M46 69H99" stroke="#e7ddff" />
-                          {Array.from({ length: 5 }, (_, n) => (
-                            <g transform={`translate(${39 + n * 31} 80)`}>
-                              <rect
-                                width="26"
-                                height="24"
-                                rx="2"
-                                fill={
-                                  [
-                                    "#3e3661",
-                                    "#252143",
-                                    "#5b4c82",
-                                    "#382858",
-                                    "#222037",
-                                  ][n]
-                                }
-                                stroke="#625486"
-                              />
-                              <path
-                                d={`M1 21L${5 + n * 4} 6L25 21Z`}
-                                stroke="none"
-                                fill="#181528"
-                              />
-                            </g>
-                          ))}
-                        </g>
-                      </g>
-                    </g>
-                  ) : (
-                    Array.from({ length: 3 }, (_, n) => (
-                      <g
-                        class="drive"
-                        style={`--layer:${1 - n}`}
-                        transform={`translate(220 ${54 + n * 27})`}
-                      >
-                        <path d="M-98 0L0 -37L98 0V16L0 53L-98 16Z" />
-                        <path d="M-98 0L0 37L98 0L0 -37Z" />
-                        <path d="M0 37V53M-84 14l30 11" />
-                        <circle cx="76" cy="16" r="2" fill="#e1d7ff" />
-                        <circle cx="68" cy="19" r="1.4" />
-                      </g>
-                    ))
-                  )}
-                </g>
-              </svg>
-            </div>
-            <div class="picker" role="group" aria-label={title}>
-              {rows.map(({ format, title, Icon }) => (
-                <a href={"#" + format} aria-controls={format}>
-                  <Icon size={16} />
-                  {title}
-                </a>
-              ))}
-              {i === 0 ? (
-                <a href="#web" aria-controls="web">
-                  <Browser size={16} />
-                  Web
-                </a>
-              ) : (
-                <a href="#docker" aria-controls="docker">
-                  <Package size={16} />
-                  Docker
-                </a>
-              )}
-            </div>
-            {rows.map(({ title, project, format, release }) => {
-              const info = fileInfo(project, format, release);
+          <div class="options">
+            <DownloadArt i={i} />
+            {rows.map(({ title, Icon, format, project, release }) => {
+              const info = fileInfo(project, format, release, t);
+              const available = info.href.includes("/releases/download/");
               const checksum = release?.assets.find(
                 (a) => a.name === "SHA256SUMS.txt",
               );
               return (
-                <article id={format} data-project={project}>
-                  <h3>
-                    {i ? "Windows " + title.toLowerCase() : title + " app"}
-                  </h3>
-                  <p data-meta>{info.meta}</p>
-                  <div class="commands">
-                    <a class="btn" data-file href={info.href}>
-                      <Download size={16} />
-                      <span>{info.label}</span>
-                    </a>
-                    <button aria-label="Copy link" title="Copy link">
-                      <Copy size={16} />
-                      <Check size={16} />
-                    </button>
+                <article id={format}>
+                  <Icon size={21} />
+                  <div>
+                    <h3>
+                      <a href={localPath("/download/" + format, lang)}>
+                        {title} <Chevron size={14} />
+                      </a>
+                    </h3>
+                    <p>
+                      {info.meta}
+                      {i && available ? " · x64" : ""}
+                    </p>
+                    {release && (
+                      <div class="tools">
+                        <ReleaseHistory
+                          project={project}
+                          title={i ? "Orchestrator" : title}
+                        />
+                        {checksum && (
+                          <a
+                            class="sums"
+                            href={checksum.browser_download_url}
+                            title={nameIn(t.checksum, title)}
+                          >
+                            SHA-256
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <div class="links">
-                    <a data-history href={repos[project] + "/releases"}>
-                      Release notes
-                    </a>
-                    <a data-history="older" href={repos[project] + "/releases"}>
-                      Previous versions
-                    </a>
+                  {available ? (
                     <a
-                      data-check
-                      hidden={!checksum}
-                      href={checksum?.browser_download_url}
+                      href={info.href}
+                      class="btn"
+                      aria-label={nameIn(t.get, title)}
+                      data-file
                     >
-                      SHA256
+                      <Download size={15} />
+                      {info.label.split(" ")[1]}
                     </a>
-                  </div>
+                  ) : (
+                    <a href={repos[project]}>
+                      {t.project} <Arrow size={14} />
+                    </a>
+                  )}
                 </article>
               );
             })}
             <article id={i ? "docker" : "web"}>
-              <h3>{i ? "Docker Compose" : "Web client"}</h3>
-              <p>
-                {i
-                  ? "Run Orchestrator in a container."
-                  : "Host the player and open it in a browser."}
-              </p>
-              <div class="commands">
-                <a class="btn" href={i ? "/#setup" : web + "#configuration"}>
-                  {i ? "Docker setup" : "Web setup"} <Arrow size={16} />
-                </a>
+              {i ? <Package size={21} /> : <Browser size={21} />}
+              <div>
+                <h3>
+                  <a
+                    href={localPath(
+                      i ? "/download/docker" : "/download/web",
+                      lang,
+                    )}
+                  >
+                    {i ? "Docker Compose" : t.webTitle} <Chevron size={14} />
+                  </a>
+                </h3>
+                <p>
+                  {setupRelease
+                    ? setupRelease.version + " · " + setupRelease.date
+                    : t.noStable}
+                </p>
+                <ReleaseHistory
+                  project={i ? "server" : "web"}
+                  title={i ? "Orchestrator" : t.webTitle}
+                />
               </div>
-              <div class="links">
-                <a data-history href={(i ? server : web) + "/releases"}>
-                  Release notes
-                </a>
-                <a data-history="older" href={(i ? server : web) + "/releases"}>
-                  Previous versions
-                </a>
-                <a href={i ? server : web}>
-                  Repository <Arrow size={13} />
-                </a>
-              </div>
+              <a href={localPath(i ? "/docs/docker" : "/docs/web", lang)}>
+                {t.setupLink} <Arrow size={14} />
+              </a>
             </article>
           </div>
         </section>
       ))}
     </div>
   </main>
-  <ReleaseHistory />
   <SiteFooter web={web} server={server} />
 </BaseLayout>
 <script>
   for (const panel of document.querySelectorAll<HTMLElement>(".panel")) {
-    const art = panel.querySelector<HTMLElement>(".art")!;
-    const hover = matchMedia(
-      "(hover:hover) and (prefers-reduced-motion:no-preference)",
-    );
-    let frame = 0;
-    art.onpointermove = (e) => {
-      if (!hover.matches || e.pointerType === "touch") return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = art.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        art.style.setProperty("--x", String(x));
-        art.style.setProperty("--y", String(y));
-      });
-    };
-    const reset = () => {
-      cancelAnimationFrame(frame);
-      art.style.removeProperty("--x");
-      art.style.removeProperty("--y");
-    };
-    art.onpointerleave = art.onpointercancel = reset;
-    hover.addEventListener("change", reset);
-    const choices = panel.querySelectorAll<HTMLAnchorElement>(".picker a");
-    const rows = panel.querySelectorAll("article");
-    function choose(id: string) {
-      panel.dataset.choice = id;
-      choices.forEach((a) =>
-        a.setAttribute("aria-current", String(a.hash === "#" + id)),
-      );
-      rows.forEach((row) => (row.hidden = row.id !== id));
-    }
-    function follow() {
-      const match = Array.from(rows).find(
-        (row) => "#" + row.id === location.hash,
-      );
-      if (match) {
-        choose(match.id);
-        panel.scrollIntoView({ block: "nearest" });
-      }
-    }
-    choose(rows[0]!.id);
-    follow();
-    window.addEventListener("hashchange", follow);
-    choices.forEach((a) =>
-      a.addEventListener("click", (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-          return;
-        event.preventDefault();
-        choose(a.hash.slice(1));
-        history.replaceState(history.state, "", a.hash);
-      }),
-    );
-    for (const btn of panel.querySelectorAll("button")) {
-      let timer = 0;
-      btn.onclick = async () => {
-        const url = btn.parentElement!.querySelector("a")!.href;
-        try {
-          await navigator.clipboard.writeText(url);
-          btn.dataset.copied = "";
-          btn.setAttribute("aria-label", "Link copied");
-          clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            delete btn.dataset.copied;
-            btn.setAttribute("aria-label", "Copy link");
-          }, 1600);
-        } catch {
-          window.prompt("Copy this link", url);
-        }
+    let pending = 0;
+    const cancelPreview = () => window.clearTimeout(pending);
+    for (const row of panel.querySelectorAll("article")) {
+      const show = () => {
+        cancelPreview();
+        panel.dataset.choice = row.id;
       };
+      // Only preview an intentional pause, even on a slow trip back to the art.
+      const preview = (event: PointerEvent) => {
+        cancelPreview();
+        if (event.pointerType === "mouse" && panel.dataset.choice !== row.id)
+          pending = window.setTimeout(show, 110);
+      };
+      row.addEventListener("pointerenter", preview);
+      row.addEventListener("pointermove", preview);
+      row.addEventListener("pointerleave", cancelPreview);
+      row.addEventListener("pointercancel", cancelPreview);
+      row.addEventListener("click", show);
+      row.addEventListener("focusin", show);
+      if (location.hash === "#" + row.id) show();
     }
   }
 </script>
 <style>
   main {
-    width: min(980px, 90vw);
+    width: min(1050px, 90vw);
     margin: auto;
-    padding: clamp(38px, 6vw, 80px) 0;
+    padding: clamp(36px, 6vw, 80px) 0;
+  }
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 34px;
+    border-bottom: 1px solid var(--line);
+  }
+  .heading a {
+    display: inline-flex;
+    gap: 9px;
+    align-items: center;
+    color: #c8c5d1;
+    padding: 8px 13px;
+    border-radius: 7px;
+    border: 1px solid #ffffff23;
+  }
+  .heading a:hover {
+    background: #ffffff0b;
+    color: white;
   }
   h1 {
-    font-size: clamp(40px, 4.6vw, 62px);
-    margin-bottom: clamp(32px, 4vw, 54px);
+    font-size: clamp(40px, 4.5vw, 60px);
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(24px, 4vw, 48px);
+    gap: clamp(36px, 6vw, 84px);
+    margin-top: 42px;
   }
   section {
     padding: 0;
@@ -484,234 +258,117 @@ const groups = [
     margin: 0;
   }
   h2 {
-    font-size: 26px;
+    font-size: 28px;
   }
   p {
     font-size: 15px;
     margin: 8px 0 22px;
   }
-  .panel {
-    background: #0d0d10;
-    border: 1px solid #ffffff1a;
-    border-radius: 12px;
-    overflow: hidden;
-    scroll-margin: 90px 0 24px;
-  }
-  .art {
-    position: relative;
-    isolation: isolate;
-    --x: 0;
-    --y: 0;
-    background:
-      radial-gradient(ellipse at 50% 100%, #30284380, transparent 70%), #09090c;
-    overflow: hidden;
-  }
-  .art::before {
-    content: "";
-    position: absolute;
-    inset: -50% -30%;
-    background-image:
-      linear-gradient(#c1acff1c 1px, transparent 1px),
-      linear-gradient(90deg, #c1acff1c 1px, transparent 1px);
-    background-size: 30px 30px;
-    transform: perspective(380px) rotateX(57deg) rotateZ(-18deg);
-    mask-image: radial-gradient(ellipse, #000a 6%, transparent 60%);
-    z-index: -1;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .art svg:first-child,
-    .art::before {
-      transition:
-        translate 0.4s ease-out,
-        transform 0.36s ease-out;
-    }
-    .art::before {
-      translate: calc(-13px * var(--x)) calc(-7px * var(--y));
-    }
-    .art > svg {
-      transform: perspective(760px)
-        translate3d(calc(var(--x) * 24px), calc(var(--y) * 12px), 0)
-        rotateY(calc(var(--x) * 22deg)) rotateX(calc(var(--y) * -22deg));
-    }
-    .art:hover .drive {
-      transform: translate(
-        220px,
-        calc(81px - var(--layer) * (32px + var(--y) * 10px))
-      );
-    }
-  }
-  .art > svg {
-    width: 100%;
-    display: block;
-    max-height: 182px;
-  }
-  .device {
-    opacity: 0;
-    transform-origin: 220px 83px;
-    transform: translateY(13px) scale(0.93);
-  }
-  .panel:not([data-choice]) .phone,
-  [data-choice="android"] .phone,
-  [data-choice="desktop"] .computer,
-  [data-choice="web"] .window {
-    opacity: 1;
-    transform: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .device {
-      transition:
-        opacity 0.18s,
-        transform 0.32s ease;
-    }
-    [data-choice="android"] .phone,
-    [data-choice="desktop"] .computer,
-    [data-choice="web"] .window {
-      transition:
-        opacity 0.26s 0.13s,
-        transform 0.48s 0.1s cubic-bezier(0.18, 0.8, 0.22, 1);
-    }
-    .art:hover .beat {
-      transform-box: fill-box;
-      transform-origin: bottom;
-      animation: levels 0.58s calc(var(--n) * -0.17s) ease-in-out infinite
-        alternate;
-    }
-    @keyframes levels {
-      to {
-        transform: scaleY(0.36);
-      }
-    }
-  }
-  [data-choice="portable"] .drive {
-    translate: 0 calc(var(--layer) * -13px);
-  }
-  [data-choice="docker"] .drive {
-    translate: calc(var(--layer) * 39px) 0;
-  }
-  .picker {
-    display: flex;
-    border-block: 1px solid var(--line);
-  }
-  .picker a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    flex: 1;
-    min-height: 50px;
-    color: #a4a3ae;
-    font-size: 13px;
-    position: relative;
-    outline-offset: -4px;
-  }
-  .picker a::after {
-    content: "";
-    position: absolute;
-    inset: auto 12px -1px;
-    height: 2px;
-    background: #b9a7fc;
-    transform: scaleX(0);
-  }
-  .picker a[aria-current="true"]::after {
-    transform: scaleX(1);
-  }
-  .picker a:is(:hover, [aria-current="true"]) {
-    color: white;
-    background: #ffffff06;
-  }
   article {
-    padding: 26px 28px;
-    scroll-margin-top: 300px;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 15px;
+    align-items: center;
+    min-height: 112px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 100px;
+    padding: 16px 4px;
+  }
+  article > :global(svg) {
+    color: #aba4bd;
+  }
+  h3 a {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  h3 a :global(svg) {
+    color: #8e889f;
+    transition: translate 0.2s;
+  }
+  article:hover h3 a :global(svg) {
+    translate: 3px;
+  }
+  article > a,
+  article .tools,
+  article :global(.notes > a) {
+    position: relative;
+  }
+  article:hover > :global(svg) {
+    color: #dfd6ff;
+  }
+  article p,
+  .sums {
+    font-size: 13px;
+    color: #a5a3af;
+    margin: 5px 0 0;
   }
   h3 {
-    font-size: 21px;
+    font-size: 17px;
+    font-weight: 550;
   }
-  article p {
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-  .commands,
-  .links {
-    display: flex;
-    gap: 10px;
-  }
-  .commands .btn {
-    align-items: center;
-    flex: 1;
-    min-height: 44px;
-  }
-  .commands button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    border: 1px solid #ffffff26;
-    border-radius: 7px;
-    color: #cfced7;
-  }
-  .commands button:hover {
-    background: #ffffff0d;
-  }
-  .commands button :global(svg) {
-    grid-area: 1/1;
-  }
-  .commands button:not([data-copied]) :global(svg:last-child),
-  [data-copied] :global(svg:first-child) {
-    opacity: 0;
-  }
-  .links {
-    margin-top: 20px;
-    gap: 10px 18px;
-    flex-wrap: wrap;
-  }
-  .links a {
+  article > a:not(.btn) {
+    color: #c7c3da;
     font-size: 13px;
-    color: #b3b1c0;
   }
-  .links a:hover {
+  .btn {
+    gap: 7px;
+    min-width: 84px;
+    font-size: 13px;
+    align-items: center;
+  }
+
+  .tools {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .tools .sums {
+    margin: 0;
+    font-size: 12px;
+  }
+  .tools .sums:hover {
     color: white;
+    text-decoration: underline;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .drive {
-      transition:
-        transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-        opacity 0.38s,
-        translate 0.5s;
-    }
-    .picker a::after {
-      transition: transform 0.3s;
-    }
-    [data-choice] article {
-      animation: show 0.32s ease-out;
-    }
-    @keyframes show {
-      from {
-        opacity: 0.3;
-        translate: 0 6px;
-      }
-    }
-    .commands button:active {
-      transform: scale(0.94);
-    }
-  }
-  @media (max-width: 820px) {
+  @media (max-width: 860px) {
     main {
-      max-width: 500px;
+      max-width: 530px;
     }
     .grid {
       grid-template-columns: 1fr;
-      gap: 44px;
+      gap: 56px;
     }
   }
-  @media (max-width: 420px) {
-    article {
-      padding: 22px 18px;
+  @media (max-width: 520px) {
+    .heading {
+      padding-bottom: 24px;
+      gap: 14px;
     }
-    .picker a {
-      font-size: 12px;
-      gap: 4px;
+    .heading a {
+      border: 0;
+      padding: 0;
+    }
+    .grid {
+      margin-top: 26px;
+    }
+    article {
+      gap: 9px;
+      padding-inline: 0;
     }
     article p {
-      font-size: 13px;
+      font-size: 12px;
+    }
+    .btn {
+      min-width: 68px;
+      padding: 10px;
     }
   }
 </style>

@@ -1,4 +1,11 @@
 ---
+import { messages } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
+import Minus from "@lucide/astro/icons/minus";
+import Square from "@lucide/astro/icons/square";
+import CloseIcon from "@lucide/astro/icons/x";
 import AppWindow from "@lucide/astro/icons/app-window";
 import Smartphone from "@lucide/astro/icons/smartphone";
 import Monitor from "@lucide/astro/icons/monitor";
@@ -16,14 +23,11 @@ const { apps } = Astro.props;
 <section id="apps" aria-labelledby="apps-title">
   <div class="intro">
     <h2 id="apps-title">
-      One library.
+      {t.library}
       <br />
-      <span>On your devices.</span>
+      <span>{t.devices}</span>
     </h2>
-    <p>
-      Connect to your ZenStream Orchestrator server and pick up where you left
-      off across your devices.
-    </p>
+    <p>{t.sync}</p>
   </div>
   <div class="showroom">
     <div class="choices">
@@ -60,7 +64,7 @@ const { apps } = Astro.props;
         );
       })}
     </div>
-    <figure aria-label="Illustrative device previews using ZenStream Web artwork">
+    <figure aria-label={t.previews}>
       <div class="visual" data-active="0">
         <div class="device browser" aria-hidden="false">
           <div class="chrome">
@@ -71,29 +75,26 @@ const { apps } = Astro.props;
               <img src="/assets/icon.webp" alt="" /> ZenStream
             </div>
           </div>
-          <img
-            src="/assets/home-page.webp"
-            alt="ZenStream Web home screen with recently added movies"
-            loading="lazy"
-          />
+          <img src="/assets/home-page.webp" alt={t.browserAlt} loading="lazy" />
         </div>
         <div class="device phone" aria-hidden="true">
-          <img
-            src="/assets/player.webp"
-            alt="Illustration of offline video playback on a phone"
-            loading="lazy"
-          />
+          <img src="/assets/player.webp" alt={t.mobileAlt} loading="lazy" />
           <div class="offline">
-            <CircleCheck size={16} /> Available offline
+            <CircleCheck size={16} /> {t.offline}
           </div>
         </div>
         <div class="device desktop" aria-hidden="true">
           <div class="chrome">
-            <img src="/assets/icon.webp" alt="" /> ZenStream <span>— □ ×</span>
+            <img src="/assets/icon.webp" alt="" /> ZenStream{" "}
+            <span aria-hidden="true">
+              <Minus size={11} />
+              <Square size={9} />
+              <CloseIcon size={11} />
+            </span>
           </div>
           <img
             src="/assets/catalog-view.webp"
-            alt="Illustration of the Windows library with video in picture-in-picture"
+            alt={t.desktopAlt}
             loading="lazy"
           />
           <div class="pip">
@@ -102,13 +103,13 @@ const { apps } = Astro.props;
         </div>
       </div>
       <figcaption>
-        <button aria-label="Previous platform">
+        <button aria-label={t.prevPlatform}>
           <ArrowLeft size={17} />
         </button>
         <div class="counter" aria-live="polite">
           01 / 03
         </div>
-        <button aria-label="Next platform">
+        <button aria-label={t.nextPlatform}>
           <ArrowRight size={17} />
         </button>
       </figcaption>
@@ -356,6 +357,9 @@ const { apps } = Astro.props;
     width: 1.1em;
   }
   .chrome span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-left: auto;
   }
   .browser > img {

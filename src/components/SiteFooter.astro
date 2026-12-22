@@ -1,4 +1,7 @@
 ---
+import { messages, localPath, nameIn } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+
 import ArrowUp from "@lucide/astro/icons/arrow-up";
 import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
 interface Props {
@@ -6,30 +9,37 @@ interface Props {
   web: string;
 }
 const { server, web } = Astro.props;
-const products = [
-  ["Web", web],
-  ["Mobile", web + "-mobile"],
-  ["Desktop", web + "-desktop"],
-  ["Orchestrator", server],
-] as const;
-const groups = [
-  {
-    title: "Product",
-    links: products,
-  },
-  {
-    title: "Resources",
-    links: [
-      ["FAQ", "/#faq"],
-      ["Docker guide", server + "#deployment"],
-      ["Repositories", "/#source"],
-    ],
-  },
-  {
-    title: "Development",
-    links: products.map(([name, url]) => [name + " issues", url + "/issues"]),
-  },
-];
+const t = messages(lang);
+function footerGroups(t: ReturnType<typeof messages>) {
+  const products = [
+    ["Web", web],
+    [t.mobile, web + "-mobile"],
+    [t.desktop, web + "-desktop"],
+    ["Orchestrator", server],
+  ] as const;
+  return [
+    {
+      title: t.product,
+      links: products,
+    },
+    {
+      title: t.resources,
+      links: [
+        ["FAQ", "/#faq"],
+        [t.documentation, "/docs"],
+        [t.repos, "/#source"],
+      ],
+    },
+    {
+      title: t.development,
+      links: products.map(([name, url]) => [
+        nameIn(t.issueLink, name!),
+        url + "/issues",
+      ]),
+    },
+  ];
+}
+const groups = footerGroups(t);
 ---
 
 <footer>
@@ -38,13 +48,14 @@ const groups = [
       <div class="group">
         <h3>{title}</h3>
         {links.map(([label, url]) => (
-          <a href={url}>
-            {label} {url?.startsWith("https") && <ArrowUpRight size={13} />}
+          <a href={url?.startsWith("/") ? localPath(url, lang) : url}>
+            <span>{label}</span>{" "}
+            {url?.startsWith("https") && <ArrowUpRight size={13} />}
           </a>
         ))}
       </div>
     ))}
-    <a href="#top" class="up" aria-label="Back to top" title="Back to top">
+    <a href="#top" class="up" aria-label={t.backTop} title={t.backTop}>
       <ArrowUp size={18} />
     </a>
   </div>

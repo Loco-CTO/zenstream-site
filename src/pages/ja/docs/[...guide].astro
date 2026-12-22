@@ -1,0 +1,9 @@
+---
+import Docs from "../../docs/[...guide].astro";
+import { guidePaths } from "../../../scripts/guide-paths";
+export function getStaticPaths() {
+  return guidePaths("ja");
+}
+---
+
+<Docs {...Astro.props} />

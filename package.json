@@ -9,17 +9,25 @@
     "check": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:translations": "node scripts/check-translations.mjs",
+    "test:browser": "playwright test",
+    "check:site": "node scripts/check-site.mjs",
+    "check:locales": "node scripts/check-locales.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@eslint/js": "^10.0.1",
     "@lucide/astro": "^1.94.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "astro": "^7.5.3",
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
+    "parse5": "^8.1.1",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0"
   }

@@ -1,4 +1,13 @@
 ---
+import { messages, localPath, nameIn } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+const rich = (value: string) =>
+  value
+    .split(
+      /(SECRET_KEY|METADATA_PATH|LIBRARY_PATH|\.env|localhost:9088\/web\/|\/media)/,
+    )
+    .map((text, i) => ({ text, code: i % 2 }));
 import Terminal from "@lucide/astro/icons/terminal";
 import Copy from "@lucide/astro/icons/copy";
 import Check from "@lucide/astro/icons/check";
@@ -9,32 +18,29 @@ interface Props {
 const { server } = Astro.props;
 const commands = [
   {
-    label: "Get the source",
+    label: t.getSource,
     text: `git clone ${server}.git\ncd zenstream-orchestrator`,
   },
   {
-    label: "Create the environment file",
+    label: t.createEnv,
     text: "cp -n .env.example .env",
     ps: "if (!(Test-Path .env)) { Copy-Item .env.example .env }",
   },
-  { label: "Build and start", text: "docker compose up -d --build" },
-  { label: "View startup logs", text: "docker compose logs -f orchestrator" },
+  { label: t.build, text: "docker compose up -d --build" },
+  { label: t.logs, text: "docker compose logs -f orchestrator" },
 ];
 ---
 
 <section id="setup" aria-labelledby="server-title">
   <div class="guide">
-    <h2 id="server-title">Set up your server.</h2>
-    <p>
-      Run ZenStream Orchestrator on a machine with access to your media. You’ll
-      need Git and Docker Compose.
-    </p>
+    <h2 id="server-title">{t.serverTitle}</h2>
+    <p>{t.serverBody}</p>
     <div class="links">
-      <a href={server + "#deployment"}>
-        Docker guide <ArrowUpRight size={15} />
+      <a href={localPath("/docs/docker", lang)}>
+        {t.dockerGuide} <ArrowUpRight size={15} />
       </a>
       <a href={server + "#quick-start"}>
-        Native setup <ArrowUpRight size={15} />
+        {t.native} <ArrowUpRight size={15} />
       </a>
     </div>
   </div>
@@ -42,7 +48,7 @@ const commands = [
     <div class="bar">
       <Terminal size={18} />
       <strong>Orchestrator</strong>
-      <div class="shell" role="radiogroup" aria-label="Command shell">
+      <div class="shell" role="radiogroup" aria-label={t.shell}>
         <label>
           <input type="radio" name="shell" value="bash" checked />
           Bash
@@ -65,8 +71,8 @@ const commands = [
             </code>
             <button
               class="copy"
-              aria-label={`Copy command: ${label}`}
-              title={`Copy command: ${label}`}
+              aria-label={nameIn(t.copyCommand, label)}
+              title={nameIn(t.copyCommand, label)}
             >
               <Copy size={16} />
               <Check size={16} />
@@ -74,10 +80,9 @@ const commands = [
           </div>
           {i === 1 && (
             <p class="note">
-              Edit <code>.env</code> before continuing. Set{" "}
-              <code>SECRET_KEY</code> to a random secret,{" "}
-              <code>LIBRARY_PATH</code> to your media folder and{" "}
-              <code>METADATA_PATH</code> to a writable folder.
+              {rich(t.env).map((part) =>
+                part.code ? <code>{part.text}</code> : part.text,
+              )}
             </p>
           )}
         </div>
@@ -86,15 +91,18 @@ const commands = [
     <span class="feedback" role="status"></span>
   </div>
   <div class="after">
-    <h3>First sign-in</h3>
+    <h3>{t.signIn}</h3>
     <p>
-      Save the administrator credentials shown once in the startup logs. On the
-      server, open <code>localhost:9088/web/</code> and add <code>/media</code>{" "}
-      as your library.
+      {rich(t.signInBody).map((part) =>
+        part.code ? <code>{part.text}</code> : part.text,
+      )}
     </p>
   </div>
 </section>
 <script>
+  import { messages } from "../i18n";
+  const t = messages(document.documentElement.lang);
+
   const root = document.querySelector<HTMLElement>("#setup")!;
   const box = root.querySelector<HTMLElement>(".terminal")!;
   const lines = Array.from(box.querySelectorAll<HTMLElement>(".row code"));
@@ -176,14 +184,14 @@ const commands = [
         try {
           await navigator.clipboard.writeText(text);
           button.classList.add("copied");
-          status.textContent = "Copied to clipboard";
+          status.textContent = t.copied;
         } catch {
           const range = document.createRange();
           range.selectNodeContents(source);
           const selection = window.getSelection();
           selection?.removeAllRanges();
           selection?.addRange(range);
-          status.textContent = "Selected — copy manually";
+          status.textContent = t.manual;
         }
         feedback = window.setTimeout(() => {
           button.classList.remove("copied");

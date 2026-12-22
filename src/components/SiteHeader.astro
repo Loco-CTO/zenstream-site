@@ -1,47 +1,154 @@
 ---
+import { messages, basePath, localPath } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+import LanguagePicker from "./LanguagePicker.astro";
+import SiteSearch from "./SiteSearch.astro";
+import Search from "@lucide/astro/icons/search";
 import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
-const download = Astro.url.pathname.replace(/\/$/, "") === "/download";
+const download = /^\/download(?:\/|$)/.test(basePath(Astro.url.pathname));
+const docs = /^\/docs(?:\/|$)/.test(basePath(Astro.url.pathname));
 ---
 
 <header>
-  <a class="brand" href="/#top" aria-label="ZenStream home">
+  <a class="brand" href={localPath("/#top", lang)} aria-label={t.brandHome}>
     <img src="/assets/icon.webp" width="32" height="32" alt="" />
     <span>ZenStream</span>
   </a>
-  <nav aria-label="Main">
-    <a href="/#top" aria-current={!download ? "page" : undefined}>
-      Home
+  <nav aria-label={t.main}>
+    <a
+      href={localPath("/#top", lang)}
+      aria-current={basePath(Astro.url.pathname) === "/" ? "page" : undefined}
+    >
+      {t.home}
     </a>
-    <a href="/download" aria-current={download ? "page" : undefined}>
-      Download
+    <a
+      href={localPath("/download", lang)}
+      aria-current={download ? "page" : undefined}
+    >
+      {t.download}
     </a>
-    <a href="/#setup">Docs</a>
+    <a href={localPath("/docs", lang)} aria-current={docs ? "page" : undefined}>
+      {t.docs}
+    </a>
   </nav>
-  <a class="git" href="https://github.com/Loco-CTO/zenstream">
-    GitHub <ArrowUpRight size={15} />
-  </a>
+  <div class="tools">
+    {!Astro.url.pathname.startsWith("/404") && <LanguagePicker />}
+    <button
+      type="button"
+      data-site-search
+      aria-label={t.search}
+      title={t.search + " (Ctrl+K)"}
+      aria-keyshortcuts="Control+k Meta+k"
+      aria-haspopup="dialog"
+    >
+      <Search size={18} stroke-width={1.75} />
+    </button>
+    <a class="git" href="https://github.com/Loco-CTO/zenstream">
+      GitHub <ArrowUpRight size={15} />
+    </a>
+  </div>
 </header>
+<SiteSearch />
+<style>
+  .tools,
+  .tools button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tools {
+    justify-self: end;
+  }
+  .tools button {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: #aaa9b6;
+  }
+  .tools button:hover {
+    color: white;
+    background: #ffffff08;
+  }
+
+  @media (max-width: 800px) {
+    header {
+      grid-template-columns: auto 1fr auto;
+      gap: 5px;
+    }
+
+    .tools button {
+      border: 0;
+      min-height: 36px;
+    }
+    header .tools {
+      gap: 0;
+    }
+    header .brand {
+      width: 30px;
+    }
+    header .brand span {
+      display: none;
+    }
+    header nav a {
+      min-width: 0;
+      font-size: 13px;
+    }
+    header {
+      padding: 0 6px;
+    }
+    header nav {
+      gap: clamp(7px, 3vw, 16px);
+    }
+  }
+  @media (max-width: 365px) {
+    header nav a {
+      font-size: 12px;
+    }
+    header nav {
+      gap: 6px;
+    }
+    header .tools button {
+      width: 30px;
+    }
+    header {
+      width: calc(100% - 10px);
+    }
+  }
+  .tools .git {
+    margin-left: 9px;
+  }
+  @media (max-width: 470px) {
+    :global(html[lang="ja"]) header nav {
+      gap: 7px;
+    }
+    :global(html[lang="ja"]) header nav a {
+      font-size: 12px;
+    }
+  }
+  @media (max-width: 355px) {
+    :global(html[lang="ja"]) header nav a {
+      font-size: 11px;
+    }
+    :global(html[lang="ja"]) header .brand {
+      width: 22px;
+    }
+    :global(html[lang="ja"]) header .brand img {
+      width: 22px;
+      height: auto;
+    }
+  }
+</style>
 <script>
   import "../scripts/wheel";
   const bar = document.querySelector("header")!;
-  const docs = document.getElementById("setup");
-  const tabs = bar.querySelectorAll("nav a");
-  let showingDocs = false;
   function updateBar() {
     if (scrollY > 42 && !bar.hasAttribute("data-floating"))
       bar.setAttribute("data-floating", "");
     else if (scrollY < 12) bar.removeAttribute("data-floating");
-    if (!docs) return;
-    const rect = docs.getBoundingClientRect();
-    const active =
-      rect.top <= innerHeight * 0.35 && rect.bottom > innerHeight * 0.35;
-    if (active === showingDocs) return;
-    showingDocs = active;
-    tabs[active ? 0 : 2]?.removeAttribute("aria-current");
-    tabs[active ? 2 : 0]?.setAttribute(
-      "aria-current",
-      active ? "location" : "page",
-    );
   }
   updateBar();
   window.addEventListener("scroll", updateBar, { passive: true });

@@ -1,0 +1,223 @@
+---
+import Globe from "@lucide/astro/icons/globe";
+import Check from "@lucide/astro/icons/check";
+import X from "@lucide/astro/icons/x";
+import {
+  locale,
+  languages,
+  locales,
+  translated,
+  localPath,
+} from "../i18n/config";
+import { messages } from "../i18n";
+const current = locale(Astro.currentLocale);
+const path = Astro.url.pathname;
+const available = translated(path);
+const t = messages(current);
+const other = current === "en" ? "ja" : "en";
+const href = (lang: string) => localPath(available ? path : "/", lang);
+---
+
+<div class="language" data-equivalent={String(available)}>
+  <button
+    type="button"
+    class="globe"
+    aria-label={t.language + " · " + languages[current]}
+    aria-controls="languages"
+    aria-expanded="false"
+    title={t.language}
+  >
+    <Globe size={17} stroke-width={1.65} />
+  </button>
+  <div id="languages" data-glass hidden>
+    {locales.map((lang) => (
+      <a
+        href={lang === current ? path : href(lang)}
+        data-language={lang}
+        lang={lang}
+        hreflang={lang}
+        aria-current={lang === current ? "true" : undefined}
+      >
+        {languages[lang]}
+        {lang === current && <Check size={15} />}
+      </a>
+    ))}
+  </div>
+</div>
+{available && (
+  <div class="suggest" data-glass hidden>
+    <a lang={other} data-language={other} href={href(other)}>
+      {messages(other).suggest}
+    </a>
+    <button aria-label={t.dismiss}>
+      <X size={14} />
+    </button>
+  </div>
+)}
+<script>
+  import { locales } from "../i18n/config";
+  const root = document.querySelector<HTMLElement>(".language")!;
+  const trigger = root.querySelector("button")!;
+  const menu = root.querySelector<HTMLElement>("#languages")!;
+  const hint = document.querySelector<HTMLElement>(".suggest");
+  const current = document.documentElement.lang;
+  const choices = [...menu.querySelectorAll("a")];
+  const saved = (key: string) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const save = (key: string, value: string) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      /* Storage may be disabled. */
+    }
+  };
+  const preference = locales.find((l) => l === saved("zen-language"));
+  const browser =
+    navigator.languages
+      .map((v) => v.toLowerCase().split("-")[0])
+      .find((v) => locales.some((l) => l === v)) ?? "en";
+  if (
+    hint &&
+    ((preference && preference !== current) ||
+      (!preference && current === "en" && browser === "ja")) &&
+    saved("zen-dismiss") !== (preference || browser)
+  ) {
+    root.closest("header")!.after(hint);
+    hint.hidden = false;
+    hint.querySelector("button")!.onclick = () => {
+      hint.hidden = true;
+      save("zen-dismiss", preference || browser);
+    };
+  }
+  function update(open: boolean) {
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+  }
+  trigger.onclick = () => update(menu.hidden);
+  root.onkeydown = (e) => {
+    if (e.key === "Escape") {
+      update(false);
+      trigger.focus();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      update(true);
+      const i = choices.indexOf(document.activeElement as HTMLAnchorElement);
+      const next =
+        i < 0
+          ? e.key === "ArrowDown"
+            ? 0
+            : choices.length - 1
+          : (i + (e.key === "ArrowDown" ? 1 : -1) + choices.length) %
+            choices.length;
+      choices[next]?.focus();
+    }
+  };
+  document.addEventListener("pointerdown", (e) => {
+    if (!root.contains(e.target as Node)) update(false);
+  });
+  root.addEventListener("focusout", (e) => {
+    if (!root.contains(e.relatedTarget as Node)) update(false);
+  });
+  function sectionHash() {
+    const active =
+      document.querySelector<HTMLAnchorElement>("main .toc a.active");
+    if (!active || !window.scrollY) return location.hash;
+    const heading = document.querySelector(":target");
+    if (heading) {
+      const top = heading.getBoundingClientRect().top;
+      if (top >= 75 && top < innerHeight) return location.hash;
+    }
+    const section = document.getElementById(
+      decodeURIComponent(active.hash.slice(1)),
+    );
+    return section && section.getBoundingClientRect().top <= 145
+      ? active.hash
+      : location.hash;
+  }
+  function refresh() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>(
+      "[data-language]",
+    )) {
+      if (
+        root.dataset.equivalent === "true" ||
+        a.dataset.language === current
+      ) {
+        a.search = location.search;
+        a.hash = sectionHash();
+      }
+      a.onclick = () => {
+        if (root.dataset.equivalent === "true") {
+          a.search = location.search;
+          a.hash = sectionHash();
+        }
+        save("zen-language", a.dataset.language!);
+        save("zen-dismiss", "");
+        update(false);
+        if (hint) hint.hidden = true;
+      };
+    }
+  }
+  refresh();
+  window.addEventListener("hashchange", refresh);
+  trigger.addEventListener("click", refresh);
+</script>
+<style>
+  .language {
+    position: relative;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    color: #aaa9b6;
+    border-radius: 6px;
+  }
+  button:hover,
+  button[aria-expanded="true"],
+  a:hover {
+    background: #ffffff0b;
+    color: white;
+  }
+  #languages,
+  .suggest {
+    position: absolute;
+    z-index: 4;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 158px;
+    padding: 5px;
+    border-radius: 11px;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    color: #cccbd4;
+    border-radius: 5px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  a[aria-current] {
+    color: #d5c6ff;
+    background: #c1a8ff18;
+  }
+  .suggest:not([hidden]) {
+    display: flex;
+    align-items: center;
+    position: static;
+    width: fit-content;
+    padding: 0 5px;
+    margin: 8px auto 0;
+    box-shadow: none;
+  }
+</style>

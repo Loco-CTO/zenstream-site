@@ -1,0 +1,9 @@
+---
+import Product from "../../download/[product].astro";
+import { productPaths } from "../../../scripts/products";
+export function getStaticPaths() {
+  return productPaths();
+}
+---
+
+<Product />

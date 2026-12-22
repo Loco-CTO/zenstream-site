@@ -1,4 +1,8 @@
 ---
+import { messages, localPath } from "../i18n";
+const lang = Astro.currentLocale ?? "en";
+const t = messages(lang);
+
 import SiteHeader from "../components/SiteHeader.astro";
 import Source from "../components/Source.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -11,50 +15,20 @@ import ProductIntro from "../components/ProductIntro.astro";
 const web = "https://github.com/Loco-CTO/zenstream";
 const server = web + "-orchestrator";
 const apps = [
-  [
-    "Web",
-    "Browse your collection and play movies, series and music in your browser.",
-    "Web setup",
-    web + "#configuration",
-  ],
-  [
-    "Android",
-    "Download films and music to your phone for offline playback.",
-    "Get the APK",
-    "/download#android",
-  ],
-  [
-    "Windows",
-    "Watch in picture-in-picture, use native media controls or save a video for later.",
-    "Desktop project",
-    web + "-desktop",
-  ],
+  ["Web", t.webCopy, t.webSetup, web + "#configuration"],
+  ["Android", t.mobileCopy, t.getApk, localPath("/download#android", lang)],
+  ["Windows", t.desktopCopy, t.desktopProject, web + "-desktop"],
 ];
 const faq = [
-  [
-    "Does ZenStream include movies or music?",
-    "You bring the files. ZenStream organises and streams your collection. The titles in the screenshots come from a demo library.",
-  ],
-  [
-    "Do I need a dedicated server?",
-    "You need a computer that can run ZenStream Orchestrator and access your files. It needs to stay on while you stream. You can run Orchestrator with Docker Compose or directly on the host.",
-  ],
-  [
-    "Do I need Plex or Jellyfin?",
-    "No. ZenStream runs independently. Orchestrator manages your library and serves the ZenStream clients.",
-  ],
-  [
-    "Can I use the apps offline?",
-    "The Android and Windows clients support offline playback. Download the media you want while connected to your server.",
-  ],
-  [
-    "Where can I report an issue?",
-    "Use the Issues tab in the GitHub project for the app you’re using. For server or library problems, use the Orchestrator issue tracker.",
-  ],
+  [t.include, t.includeBody],
+  [t.dedicated, t.dedicatedBody],
+  [t.plex, t.plexBody],
+  [t.offlineQ, t.offlineBody],
+  [t.report, t.reportBody],
 ];
 ---
 
-<BaseLayout title="ZenStream — Open-source media server for movies, series and music">
+<BaseLayout title={t.seo}>
   <SiteHeader />
   <main>
     <ProductIntro />
@@ -63,7 +37,7 @@ const faq = [
     <ServerSetup server={server} />
     <section id="faq" class="split">
       <div>
-        <h2>Common questions</h2>
+        <h2>{t.faq}</h2>
       </div>
       <div>
         {faq.map(([q, a]) => (
