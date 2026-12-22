@@ -1,0 +1,50 @@
+---
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+const download = Astro.url.pathname.replace(/\/$/, "") === "/download";
+---
+
+<header>
+  <a class="brand" href="/#top" aria-label="ZenStream home">
+    <img src="/assets/icon.webp" width="32" height="32" alt="" />
+    <span>ZenStream</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="/#top" aria-current={!download ? "page" : undefined}>
+      Home
+    </a>
+    <a href="/download" aria-current={download ? "page" : undefined}>
+      Download
+    </a>
+    <a href="/#setup">Docs</a>
+  </nav>
+  <a class="git" href="https://github.com/Loco-CTO/zenstream">
+    GitHub <ArrowUpRight size={15} />
+  </a>
+</header>
+<script>
+  import "../scripts/wheel";
+  const bar = document.querySelector("header")!;
+  const docs = document.getElementById("setup");
+  const tabs = bar.querySelectorAll("nav a");
+  let showingDocs = false;
+  function updateBar() {
+    if (scrollY > 42 && !bar.hasAttribute("data-floating"))
+      bar.setAttribute("data-floating", "");
+    else if (scrollY < 12) bar.removeAttribute("data-floating");
+    if (!docs) return;
+    const rect = docs.getBoundingClientRect();
+    const active =
+      rect.top <= innerHeight * 0.35 && rect.bottom > innerHeight * 0.35;
+    if (active === showingDocs) return;
+    showingDocs = active;
+    tabs[active ? 0 : 2]?.removeAttribute("aria-current");
+    tabs[active ? 2 : 0]?.setAttribute(
+      "aria-current",
+      active ? "location" : "page",
+    );
+  }
+  updateBar();
+  window.addEventListener("scroll", updateBar, { passive: true });
+  window.addEventListener("pageshow", updateBar);
+  window.addEventListener("resize", updateBar);
+</script>

@@ -1,0 +1,218 @@
+---
+import Server from "@lucide/astro/icons/server";
+import Web from "@lucide/astro/icons/app-window";
+import Mobile from "@lucide/astro/icons/smartphone";
+import Desktop from "@lucide/astro/icons/monitor";
+import Arrow from "@lucide/astro/icons/arrow-up-right";
+import Copy from "@lucide/astro/icons/copy";
+import Check from "@lucide/astro/icons/check";
+import Branch from "@lucide/astro/icons/git-branch";
+interface Props {
+  web: string;
+}
+const { web } = Astro.props;
+const repos = [
+  { title: "Orchestrator", suffix: "-orchestrator", Icon: Server },
+  { title: "Web", suffix: "", Icon: Web },
+  { title: "Android", suffix: "-mobile", Icon: Mobile },
+  { title: "Windows", suffix: "-desktop", Icon: Desktop },
+];
+---
+
+<section id="source" aria-labelledby="code-heading">
+  <div class="lead">
+    <h2 id="code-heading">Explore the code.</h2>
+    <p>
+      Start with the server or dive into a client. Open a repository on GitHub
+      or copy its Git command to work locally.
+    </p>
+    <a href={web + "-orchestrator/issues"}>
+      Browse server issues <Arrow size={15} />
+    </a>
+  </div>
+  <div class="repositories">
+    {repos.map(({ title, suffix, Icon }) => (
+      <div class="repo">
+        <a href={web + suffix}>
+          <Icon size={22} />
+          <div>
+            <strong>{title}</strong>
+            <span>zenstream{suffix}</span>
+          </div>
+          <Arrow size={17} />
+        </a>
+        <button
+          title="Copy clone command"
+          aria-label={"Copy clone command for " + title}
+          data-command={"git clone " + web + suffix + ".git"}
+        >
+          <Copy size={16} />
+          <Check size={16} />
+        </button>
+      </div>
+    ))}
+    <div class="hint">
+      <Branch size={15} />
+      <span role="status">Copy a clone command</span>
+    </div>
+  </div>
+</section>
+<script>
+  const panel = document.querySelector<HTMLElement>(".repositories")!;
+  const hint = panel.querySelector<HTMLElement>("[role=status]")!;
+  let timeout = 0;
+  for (const button of panel.querySelectorAll<HTMLButtonElement>("button")) {
+    const command = button.dataset.command!;
+    const preview = () => {
+      if (!timeout) hint.textContent = command;
+    };
+    const restore = () => {
+      if (!timeout) hint.textContent = "Copy a clone command";
+    };
+    button.onfocus = button.onmouseenter = preview;
+    button.onblur = button.onmouseleave = restore;
+    button.onclick = async () => {
+      clearTimeout(timeout);
+      panel.querySelector(".done")?.classList.remove("done");
+      try {
+        await navigator.clipboard.writeText(command);
+        button.classList.add("done");
+        hint.textContent = "Copied · " + command;
+      } catch {
+        hint.textContent = command;
+        const range = document.createRange();
+        range.selectNodeContents(hint);
+        const selection = getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        return;
+      }
+      timeout = window.setTimeout(() => {
+        timeout = 0;
+        button.classList.remove("done");
+        restore();
+      }, 2400);
+    };
+  }
+</script>
+<style>
+  #source {
+    display: grid;
+    grid-template-columns: 40% 52%;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lead p {
+    max-width: 36ch;
+  }
+  .repositories {
+    min-width: 0;
+  }
+  .repo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  .repo:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2px;
+    background: #b4a1fa;
+    transform: scaleY(0);
+  }
+  .repo:is(:hover, :focus-within):before {
+    transform: scaleY(1);
+  }
+  .repo a {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex: 1;
+    padding: 19px 0 19px 20px;
+    min-width: 0;
+    color: #b0adb9;
+  }
+  .repo strong {
+    display: block;
+    font-size: 18px;
+    color: #f4f4f6;
+    font-weight: 550;
+    letter-spacing: -0.025em;
+  }
+  .repo span,
+  .hint {
+    font:
+      12px/1.5 Consolas,
+      monospace;
+    color: #93939f;
+  }
+  .repo a :global(svg:last-child) {
+    margin-left: auto;
+  }
+  .repo a:is(:hover, :focus-visible) :global(svg:last-child) {
+    transform: translate(2px, -2px);
+    color: white;
+  }
+  .repo a:hover {
+    color: #c4acff;
+  }
+  .repo button {
+    padding: 0;
+    height: 38px;
+    width: 38px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+  }
+  .repo button:is(:focus-visible, :hover) {
+    background: #ffffff0c;
+  }
+  .repo button:not(.done) :global(svg:last-child),
+  .done :global(svg:first-child) {
+    display: none;
+  }
+  .done {
+    color: #aacfc2;
+  }
+  .hint {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 17px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    min-height: 72px;
+  }
+  .hint :global(svg) {
+    transform: translateY(3px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .repo:before,
+    .repo a :global(svg) {
+      transition:
+        transform 0.3s ease,
+        color 0.25s;
+    }
+  }
+  @media (max-width: 840px) {
+    #source {
+      grid-template-columns: 100%;
+      gap: 40px;
+    }
+    .repo a {
+      padding-left: 10px;
+      gap: 12px;
+    }
+    .repo {
+      gap: 8px;
+    }
+    .hint {
+      min-height: 90px;
+    }
+  }
+</style>

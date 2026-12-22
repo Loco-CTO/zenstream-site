@@ -1,0 +1,529 @@
+---
+import Home from "@lucide/astro/icons/house";
+import Film from "@lucide/astro/icons/film";
+import Tv from "@lucide/astro/icons/tv";
+import Play from "@lucide/astro/icons/play";
+import Music from "@lucide/astro/icons/headphones";
+import Expand from "@lucide/astro/icons/maximize-2";
+import Close from "@lucide/astro/icons/x";
+import Left from "@lucide/astro/icons/chevron-left";
+import Right from "@lucide/astro/icons/chevron-right";
+import ArrowDown from "@lucide/astro/icons/arrow-down";
+const views = [
+  ["Home", "home-page", "Recently added movies and recommendations", Home],
+  ["Movies", "catalog-view", "Movie covers in the ZenStream catalogue", Film],
+  ["Series", "series-view", "Caminandes seasons and episodes", Tv],
+  ["Player", "player", "Elephants Dream playing in ZenStream", Play],
+  ["Music", "album-view", "Album tracks and music playback controls", Music],
+] as const;
+---
+
+<section id="tour" aria-labelledby="tour-title">
+  <div class="stage">
+    <div class="tour-head">
+      <h2 id="tour-title">ZenStream in action.</h2>
+    </div>
+    <div class="screen" role="group" aria-label="Product screenshots">
+      {views.map(([name, file, alt], i) => (
+        <button
+          class="shot"
+          data-place={i > 2 ? i - 5 : i}
+          aria-label={i ? "Show " + name : "Enlarge " + name}
+          tabindex={i ? -1 : 0}
+        >
+          <img
+            src={`/assets/${file}.webp`}
+            alt={alt}
+            draggable="false"
+            loading="lazy"
+          />
+          <span>
+            <Expand size={16} />
+          </span>
+        </button>
+      ))}
+    </div>
+    <div class="controls">
+      <button class="step" aria-label="Previous screenshot">
+        <Left size={19} />
+      </button>
+      <div class="views" role="group" aria-label="Choose a view">
+        {views.map(([label, , , Icon], i) => (
+          <button aria-pressed={i === 0}>
+            <Icon size={17} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <button class="step" aria-label="Next screenshot">
+        <Right size={19} />
+      </button>
+    </div>
+    <a href="#apps">
+      Skip tour <ArrowDown size={14} />
+    </a>
+  </div>
+</section>
+<dialog id="preview" aria-label="Full screenshot">
+  <button aria-label="Close screenshot">
+    <Close size={20} />
+  </button>
+  <div class="viewport"></div>
+</dialog>
+<script>
+  const tour = document.querySelector<HTMLElement>("#tour")!;
+  const stage = tour.querySelector<HTMLElement>(".stage")!;
+  const stack = tour.querySelector<HTMLElement>(".screen")!;
+  const shots = Array.from(stack.querySelectorAll("button"));
+  const buttons = Array.from(
+    tour.querySelectorAll<HTMLButtonElement>(".views button"),
+  );
+  const dialog = document.querySelector<HTMLDialogElement>("#preview")!;
+  const viewport = dialog.querySelector<HTMLElement>(".viewport")!;
+  const scrolling = matchMedia(
+    "(prefers-reduced-motion: no-preference) and (min-height: 700px)",
+  );
+  const count = shots.length;
+  const wrap = (n: number) => (n + count) % count;
+  let current = -1;
+  function select(index: number) {
+    if (index === current) return;
+    const moveFocus = document.activeElement === shots[current];
+    current = index;
+    buttons.forEach((button, i) => {
+      const shot = shots[i]!;
+      const delta = wrap(i - index);
+      const place = delta > count / 2 ? delta - count : delta;
+      // The last layer wraps behind the stack without flying across it.
+      shot.classList.toggle(
+        "wrap",
+        Math.abs(Number(shot.dataset.place) - place) > count / 2,
+      );
+      shot.dataset.place = String(place);
+      shot.tabIndex = place === 0 ? 0 : -1;
+      shot.setAttribute(
+        "aria-label",
+        (place === 0 ? "Enlarge " : "Show ") + button.textContent!.trim(),
+      );
+      button.setAttribute("aria-pressed", String(place === 0));
+    });
+    if (moveFocus) shots[index]!.focus({ preventScroll: true });
+  }
+  function jump(i: number) {
+    const index = wrap(i);
+    if (scrolling.matches) {
+      const bounds = tour.getBoundingClientRect();
+      const offset =
+        ((bounds.height - stage.offsetHeight) * (index + 0.5)) / count;
+      window.scrollTo({
+        top: scrollY + bounds.top + offset,
+        behavior: "instant",
+      });
+    }
+    select(index);
+  }
+  buttons.forEach((button, i) => (button.onclick = () => jump(i)));
+  tour
+    .querySelectorAll<HTMLButtonElement>(".step")
+    .forEach(
+      (button, i) => (button.onclick = () => jump(current + (i ? 1 : -1))),
+    );
+  stage.onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    jump(current + (e.key === "ArrowRight" ? 1 : -1));
+    buttons[current]!.focus({ preventScroll: true });
+  };
+  let origin: Touch | undefined;
+  let swiped = false;
+  stack.addEventListener(
+    "touchstart",
+    (e) => {
+      origin = e.touches.length === 1 ? e.touches[0] : undefined;
+      swiped = false;
+    },
+    { passive: true },
+  );
+  stack.addEventListener(
+    "touchend",
+    (e) => {
+      const end = e.changedTouches[0];
+      if (!origin || !end) return;
+      const dx = end.clientX - origin.clientX;
+      if (
+        Math.abs(dx) > 38 &&
+        Math.abs(dx) > Math.abs(end.clientY - origin.clientY) * 1.4
+      ) {
+        swiped = true;
+        jump(current - Math.sign(dx));
+      }
+      origin = undefined;
+    },
+    { passive: true },
+  );
+  shots.forEach(
+    (shot, i) =>
+      (shot.onclick = (e) => {
+        if (swiped && e.detail) {
+          swiped = false;
+          return;
+        }
+        if (i !== current) {
+          jump(i);
+          return;
+        }
+        const image = shot
+          .querySelector("img")!
+          .cloneNode() as HTMLImageElement;
+        image.loading = "eager";
+        viewport.replaceChildren(image);
+        dialog.showModal();
+        viewport.scrollTo(0, 0);
+      }),
+  );
+  dialog.querySelector("button")!.onclick = () => dialog.close();
+  dialog.onclick = (e) => {
+    if (e.target === dialog) dialog.close();
+  };
+  let frame = 0;
+  function sync() {
+    frame = 0;
+    if (!scrolling.matches || dialog.open) return;
+    const rect = tour.getBoundingClientRect();
+    const progress = Math.max(
+      0,
+      Math.min(1, -rect.top / (rect.height - stage.offsetHeight)),
+    );
+    select(Math.min(count - 1, Math.floor(progress * count)));
+  }
+  function configure() {
+    tour.classList.toggle("scrub", scrolling.matches);
+    if (scrolling.matches) sync();
+    else select(Math.max(0, current));
+  }
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!frame && scrolling.matches) frame = requestAnimationFrame(sync);
+    },
+    { passive: true },
+  );
+  window.addEventListener("resize", sync);
+  window.addEventListener("pageshow", sync);
+  scrolling.addEventListener("change", configure);
+  configure();
+</script>
+<style>
+  #tour {
+    width: 100%;
+    padding: 76px 0;
+    overflow: clip;
+    position: relative;
+    border: none;
+  }
+  #tour.scrub {
+    height: 290svh;
+    scroll-margin-top: 0;
+    padding: 0;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 4svh, 52px);
+  }
+  .scrub .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding-top: var(--bar);
+  }
+  h2 {
+    margin: 0;
+    text-align: center;
+    font-size: clamp(29px, 3.7vw, 58px);
+  }
+  .stage > a {
+    font-size: 12px;
+    color: #9998a4;
+    margin-top: -14px;
+  }
+  .stage > a:hover {
+    color: white;
+  }
+  #tour:not(.scrub) .stage > a {
+    display: none;
+  }
+  .screen {
+    position: relative;
+    isolation: isolate;
+    width: min(63vw, 1010px);
+    aspect-ratio: 1.86;
+    touch-action: pan-y pinch-zoom;
+  }
+  .scrub .screen {
+    max-width: calc((100svh - var(--bar) - 256px) * 1.86);
+  }
+  .screen:before {
+    pointer-events: none;
+    content: "";
+    position: absolute;
+    inset: -16% -30%;
+    background: radial-gradient(ellipse, #7462ce3d, transparent 70%);
+    z-index: -1;
+  }
+  .shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: block;
+    padding: 0;
+    border: 1px solid #ffffff25;
+    border-radius: clamp(7px, 1vw, 15px);
+    background: #09090c;
+    box-shadow:
+      0 18px 52px #000b,
+      0 0 0 4px #ffffff04;
+    transform: translateX(var(--shift)) scale(var(--scale));
+    z-index: 1;
+  }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .shot:nth-child(n + 4) img {
+    object-fit: contain;
+    object-position: center;
+  }
+  .shot:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #060609;
+    opacity: 0.68;
+  }
+  .shot:nth-child(1) img,
+  .shot:nth-child(3) img {
+    mask-image: linear-gradient(black 86%, transparent);
+  }
+  .shot[data-place="0"] {
+    --shift: 0%;
+    --scale: 1;
+    z-index: 3;
+    cursor: zoom-in;
+  }
+  .shot[data-place="0"]:after {
+    opacity: 0;
+  }
+  .shot[data-place="-1"],
+  .shot[data-place="1"] {
+    z-index: 2;
+    --scale: 0.88;
+  }
+  .shot[data-place="-1"]:after,
+  .shot[data-place="1"]:after {
+    opacity: 0.44;
+  }
+  .shot[data-place="-1"] {
+    --shift: -22%;
+  }
+  .shot[data-place="1"] {
+    --shift: 22%;
+  }
+  .shot[data-place="-2"],
+  .shot[data-place="2"] {
+    --scale: 0.75;
+  }
+  .shot[data-place="-2"] {
+    --shift: -38%;
+  }
+  .shot[data-place="2"] {
+    --shift: 38%;
+  }
+  .shot:not([data-place="0"]):hover:after {
+    opacity: 0.18;
+  }
+  .shot span,
+  dialog button,
+  .step {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #ffffff24;
+    background: #101015cf;
+    color: #dedee5;
+    border-radius: 50%;
+  }
+  .shot span {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    opacity: 0;
+  }
+  .shot[data-place="0"] span {
+    opacity: 0.8;
+  }
+  .shot[data-place="0"]:hover span {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  .controls,
+  .views,
+  .views button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .controls {
+    gap: clamp(18px, 3vw, 46px);
+  }
+  .views {
+    gap: clamp(14px, 2.4vw, 36px);
+  }
+  .views button {
+    font-size: 14px;
+    gap: 8px;
+    position: relative;
+    padding: 12px 0;
+    border: none;
+  }
+  .views button:after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #bba4f9;
+    transform: scaleX(0);
+  }
+  .views button[aria-pressed="true"]:after {
+    transform: scaleX(1);
+  }
+  .views button[aria-pressed="true"] :global(svg) {
+    color: #c4b2ff;
+  }
+  .step:hover {
+    background: #232328;
+  }
+  dialog {
+    background: #08080a;
+    border: 1px solid #ffffff25;
+    border-radius: 10px;
+    padding: 0;
+    max-width: 96vw;
+    max-height: 94svh;
+    overflow: hidden;
+  }
+  dialog::backdrop {
+    background: #000e;
+  }
+  dialog button {
+    position: absolute;
+    right: 18px;
+    top: 12px;
+    z-index: 1;
+  }
+  .viewport {
+    max-height: 92svh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .viewport :global(img) {
+    display: block;
+    width: clamp(840px, 94vw, 1800px);
+  }
+  :global(html:has(#preview[open])) {
+    overflow: hidden;
+  }
+  @media (max-width: 800px) {
+    .screen {
+      width: 74vw;
+    }
+    .shot[data-place="-1"] {
+      --shift: -17%;
+    }
+    .shot[data-place="1"] {
+      --shift: 17%;
+    }
+    .shot[data-place="-2"] {
+      --shift: -32%;
+    }
+    .shot[data-place="2"] {
+      --shift: 32%;
+    }
+    .controls,
+    .views {
+      gap: 12px;
+    }
+    .views button {
+      flex-direction: column;
+      font-size: 12px;
+      gap: 6px;
+    }
+    .step {
+      width: 30px;
+      height: 30px;
+    }
+    .shot span {
+      width: 30px;
+      height: 30px;
+      bottom: 6px;
+      right: 6px;
+    }
+  }
+  @media (max-width: 540px) {
+    .screen {
+      aspect-ratio: 1.42;
+    }
+    .controls {
+      width: 96%;
+      gap: 6px;
+    }
+    .views {
+      flex: 1;
+      justify-content: space-evenly;
+      gap: 2px;
+    }
+    .views button {
+      font-size: 11px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shot {
+      transition:
+        transform 0.65s cubic-bezier(0.2, 0.76, 0.19, 1),
+        box-shadow 0.4s;
+    }
+    .shot.wrap {
+      transition: none;
+    }
+    .shot:after,
+    .shot span,
+    .views button:after {
+      transition:
+        opacity 0.4s,
+        transform 0.35s ease;
+    }
+    .step:active {
+      transform: scale(0.94);
+    }
+    dialog[open] {
+      animation: open 0.24s ease-out;
+    }
+    @keyframes open {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
+  }
+</style>

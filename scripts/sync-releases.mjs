@@ -1,0 +1,61 @@
+import { execFileSync } from "node:child_process";
+import console from "node:console";
+import { URL } from "node:url";
+import { writeFileSync } from "node:fs";
+
+function api(path, ...flags) {
+  return JSON.parse(
+    execFileSync("gh", ["api", path, ...flags], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    }),
+  );
+}
+
+const projects = {};
+for (const name of [
+  "zenstream",
+  "zenstream-mobile",
+  "zenstream-desktop",
+  "zenstream-orchestrator",
+]) {
+  const repo = "Loco-CTO/" + name;
+  const path = "repos/" + repo + "/releases";
+  const pages = api(path + "?per_page=100", "--paginate", "--slurp");
+  const releases = pages
+    .flat()
+    .filter((r) => !r.draft && !r.prerelease && r.published_at)
+    .map((r) => ({
+      tag_name: r.tag_name,
+      published_at: r.published_at,
+      body: r.body ?? "",
+      assets: r.assets
+        .filter((a) => a.state === "uploaded" && a.size > 0)
+        .map((a) => {
+          if (
+            !a.browser_download_url.startsWith(
+              "https://github.com/" + repo + "/releases/download/",
+            )
+          )
+            throw Error("Unexpected asset URL for " + repo);
+          return {
+            name: a.name,
+            size: a.size,
+            browser_download_url: a.browser_download_url,
+            sha256: a.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1] ?? null,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "en")),
+    }))
+    .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  const latest = releases.length ? api(path + "/latest").tag_name : null;
+  if (latest && !releases.some((r) => r.tag_name === latest))
+    throw Error("Release list changed during sync for " + repo);
+  projects[name] = { latest, releases };
+  console.log(name, releases.length, latest);
+}
+// Only write after every project was fetched successfully.
+writeFileSync(
+  new URL("../src/data/releases.json", import.meta.url),
+  JSON.stringify({ schema: 1, projects }, null, 2) + "\n",
+);

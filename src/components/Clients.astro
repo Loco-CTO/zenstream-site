@@ -1,0 +1,533 @@
+---
+import AppWindow from "@lucide/astro/icons/app-window";
+import Smartphone from "@lucide/astro/icons/smartphone";
+import Monitor from "@lucide/astro/icons/monitor";
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import ArrowLeft from "@lucide/astro/icons/arrow-left";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import CircleCheck from "@lucide/astro/icons/circle-check";
+const icons = [AppWindow, Smartphone, Monitor];
+interface Props {
+  apps: string[][];
+}
+const { apps } = Astro.props;
+---
+
+<section id="apps" aria-labelledby="apps-title">
+  <div class="intro">
+    <h2 id="apps-title">
+      One library.
+      <br />
+      <span>On your devices.</span>
+    </h2>
+    <p>
+      Connect to your ZenStream Orchestrator server and pick up where you left
+      off across your devices.
+    </p>
+  </div>
+  <div class="showroom">
+    <div class="choices">
+      {apps.map(([title, copy, label, url], i) => {
+        const Icon = icons[i]!;
+        return (
+          <div class="option">
+            <button
+              aria-expanded={i === 0}
+              aria-controls={"client-" + i}
+              id={"choose-" + i}
+            >
+              <Icon size={22} /> {title}
+              <ArrowRight class="arrow" size={17} />
+            </button>
+            <div
+              class="info"
+              id={"client-" + i}
+              role="region"
+              aria-labelledby={"choose-" + i}
+              inert={i !== 0}
+            >
+              <div>
+                <p>{copy}</p>
+                <a href={url}>
+                  {label}{" "}
+                  <span>
+                    <ArrowUpRight size={15} />
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+    <figure aria-label="Illustrative device previews using ZenStream Web artwork">
+      <div class="visual" data-active="0">
+        <div class="device browser" aria-hidden="false">
+          <div class="chrome">
+            <i></i>
+            <i></i>
+            <i></i>
+            <div>
+              <img src="/assets/icon.webp" alt="" /> ZenStream
+            </div>
+          </div>
+          <img
+            src="/assets/home-page.webp"
+            alt="ZenStream Web home screen with recently added movies"
+            loading="lazy"
+          />
+        </div>
+        <div class="device phone" aria-hidden="true">
+          <img
+            src="/assets/player.webp"
+            alt="Illustration of offline video playback on a phone"
+            loading="lazy"
+          />
+          <div class="offline">
+            <CircleCheck size={16} /> Available offline
+          </div>
+        </div>
+        <div class="device desktop" aria-hidden="true">
+          <div class="chrome">
+            <img src="/assets/icon.webp" alt="" /> ZenStream <span>— □ ×</span>
+          </div>
+          <img
+            src="/assets/catalog-view.webp"
+            alt="Illustration of the Windows library with video in picture-in-picture"
+            loading="lazy"
+          />
+          <div class="pip">
+            <img src="/assets/player.webp" alt="" loading="lazy" />
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <button aria-label="Previous platform">
+          <ArrowLeft size={17} />
+        </button>
+        <div class="counter" aria-live="polite">
+          01 / 03
+        </div>
+        <button aria-label="Next platform">
+          <ArrowRight size={17} />
+        </button>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>("#apps")!;
+  const choices = root.querySelectorAll<HTMLButtonElement>(".option button");
+  const panels = root.querySelectorAll<HTMLElement>(".info");
+  const devices = root.querySelectorAll<HTMLElement>(".device");
+  const visual = root.querySelector<HTMLElement>(".visual")!;
+  const counter = root.querySelector<HTMLElement>(".counter")!;
+  let active = 0;
+  function choose(index: number) {
+    active = (index + choices.length) % choices.length;
+    visual.dataset.active = String(active);
+    choices.forEach((button, i) => {
+      const selected = i === active;
+      button.setAttribute("aria-expanded", String(selected));
+      panels[i]!.inert = !selected;
+      devices[i]!.setAttribute("aria-hidden", String(!selected));
+    });
+    counter.textContent = "0" + (active + 1) + " / 03";
+    counter.setAttribute("aria-label", choices[active]!.textContent!.trim());
+  }
+  choices.forEach((btn, i) => {
+    btn.onclick = () => choose(i);
+    btn.onkeydown = (e) => {
+      if (!["ArrowDown", "ArrowRight", "ArrowLeft", "ArrowUp"].includes(e.key))
+        return;
+      e.preventDefault();
+      choose(i + (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : -1));
+      choices[active]!.focus({ preventScroll: true });
+    };
+  });
+  root
+    .querySelectorAll<HTMLButtonElement>("figcaption button")
+    .forEach((btn, i) => (btn.onclick = () => choose(active + (i ? 1 : -1))));
+  let start: Touch | undefined;
+  visual.addEventListener(
+    "touchstart",
+    (e) => {
+      start = e.touches.length === 1 ? e.touches[0] : undefined;
+    },
+    { passive: true },
+  );
+  visual.addEventListener(
+    "touchend",
+    (e) => {
+      const end = e.changedTouches[0];
+      if (!start || !end) return;
+      const dx = end.clientX - start.clientX;
+      if (
+        Math.abs(dx) > 45 &&
+        Math.abs(dx) > Math.abs(end.clientY - start.clientY) * 1.5
+      )
+        choose(active - Math.sign(dx));
+      start = undefined;
+    },
+    { passive: true },
+  );
+</script>
+<style>
+  @media (min-width: 841px) and (max-width: 1100px) {
+    .info p {
+      min-height: 4lh;
+    }
+  }
+  .intro,
+  .showroom {
+    display: grid;
+    grid-template-columns: 34% 60%;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .intro {
+    align-items: end;
+    margin-bottom: 54px;
+  }
+  .intro h2 {
+    margin: 0;
+  }
+  .intro span {
+    color: #97979e;
+  }
+  .intro p {
+    margin: 0;
+    max-width: 41ch;
+    justify-self: end;
+  }
+  .option {
+    border-top: 1px solid var(--line);
+  }
+  .option:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    border-radius: 0;
+    width: 100%;
+    padding: 22px 0;
+    text-align: left;
+    color: #97979e;
+  }
+  button:is(:hover, [aria-expanded="true"]) {
+    color: white;
+    background: none;
+  }
+  button[aria-expanded="true"] svg {
+    color: #c8b9ff;
+  }
+  .arrow {
+    margin-left: auto;
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  button[aria-expanded="true"] .arrow,
+  button:hover .arrow {
+    opacity: 1;
+    transform: none;
+  }
+  .info {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .info[inert] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .info > div {
+    overflow: hidden;
+    padding-inline: 38px 4px;
+  }
+  .info p {
+    margin: 0 0 17px;
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 34ch;
+  }
+  .info a {
+    display: inline-block;
+    padding: 3px 0;
+    margin: 0 0 24px 3px;
+  }
+  .info a span {
+    display: inline-block;
+    margin-left: 4px;
+  }
+  .info a:hover span {
+    transform: translate(2px, -2px);
+  }
+  figure {
+    margin: 0;
+    min-width: 0;
+  }
+  .visual {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.55;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
+  }
+  .visual:before,
+  .visual:after {
+    pointer-events: none;
+  }
+  .visual:before {
+    content: "";
+    position: absolute;
+    inset: -12% -5%;
+    background: radial-gradient(ellipse at 45% 48%, #53408c55, transparent 69%);
+    z-index: -1;
+  }
+  .visual:after {
+    content: "";
+    position: absolute;
+    inset: -5% 0;
+    background: radial-gradient(#ffffff26 0.7px, transparent 1px) center/16px
+      16px;
+    mask-image: radial-gradient(ellipse, #000 42%, transparent 72%);
+    z-index: -1;
+  }
+  .device {
+    position: absolute;
+    width: 89%;
+    background: #0a0a0c;
+    border-radius: 12px;
+    box-shadow:
+      0 28px 46px #000a,
+      0 0 0 1px #ffffff29,
+      inset 0 1px #ffffff1c;
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+    pointer-events: none;
+  }
+  .device[aria-hidden="false"] {
+    opacity: 1;
+    transform: none;
+    z-index: 1;
+  }
+  .device img {
+    display: block;
+    width: 100%;
+  }
+  .browser {
+    overflow: hidden;
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: clamp(22px, 2.5vw, 34px);
+    padding: 0 2.5%;
+    background: linear-gradient(#222227, #18181c);
+    font-size: clamp(8px, 0.75vw, 11px);
+    color: #d1cfd6;
+  }
+  .chrome i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #66656c;
+  }
+  .chrome div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: absolute;
+    left: 32%;
+    width: 36%;
+    height: 6%;
+    background: #101013;
+    border-radius: 4px;
+  }
+  .chrome img {
+    width: 1.1em;
+  }
+  .chrome span {
+    margin-left: auto;
+  }
+  .browser > img {
+    aspect-ratio: 1.78;
+    object-fit: cover;
+    object-position: top;
+  }
+  .phone {
+    width: 82%;
+    border-radius: clamp(18px, 3vw, 38px);
+    padding: 1.6%;
+    background: black;
+    box-shadow:
+      0 0 0 1px #101013,
+      0 0 0 2px #78777b,
+      0 0 0 4px #262529,
+      0 25px 56px #000a;
+  }
+  .phone img {
+    border-radius: inherit;
+  }
+  .offline {
+    position: absolute;
+    bottom: -14%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #cbc9ce;
+  }
+  .offline svg {
+    color: #bca7ff;
+  }
+  .desktop {
+    width: 81%;
+    margin: -5% 7% 0 0;
+  }
+  .desktop .chrome {
+    border-radius: 10px 10px 0 0;
+  }
+  .desktop > img {
+    border-radius: 0 0 10px 10px;
+    opacity: 0.64;
+  }
+  .pip {
+    position: absolute;
+    width: 56%;
+    right: -11%;
+    bottom: -12%;
+    box-shadow:
+      0 14px 40px #000c,
+      0 0 0 1px #ffffff30;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    color: #9999a4;
+    font: 11px monospace;
+  }
+  figcaption button {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 18px;
+  }
+  figcaption button:hover {
+    background: #ffffff0a;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .device {
+      transition:
+        opacity 0.3s ease,
+        transform 0.54s cubic-bezier(0.2, 0.74, 0.22, 1);
+    }
+    .device[aria-hidden="false"] {
+      transition-delay: 0.09s;
+    }
+    .info {
+      transition:
+        grid-template-rows 0.43s cubic-bezier(0.22, 0.72, 0.22, 1),
+        opacity 0.28s;
+    }
+    .arrow,
+    .info a span {
+      transition:
+        transform 0.32s ease,
+        opacity 0.25s;
+    }
+    .device[aria-hidden="false"] :is(.pip, .offline) {
+      animation: appear 0.54s 0.25s backwards;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+        translate: 0 14px;
+      }
+    }
+  }
+  @media (max-width: 840px) {
+    .intro,
+    .showroom {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .intro {
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    figure {
+      order: -1;
+      margin-bottom: 18px;
+    }
+    .visual {
+      max-width: 590px;
+      margin: auto;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .option {
+      display: contents;
+    }
+    .option button {
+      grid-row: 1;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px 0;
+      font-size: 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .option button[aria-expanded="true"] {
+      border-color: #bdaaff;
+    }
+    .option svg {
+      width: 17px;
+    }
+    .arrow {
+      display: none;
+    }
+    .info {
+      grid-row: 2;
+      grid-column: 1/-1;
+      grid-template-rows: 1fr;
+      align-self: start;
+    }
+    .info[inert] {
+      grid-template-rows: 1fr;
+    }
+    .info > div {
+      padding: 20px 5px 0;
+      text-align: center;
+    }
+    .info p {
+      margin-inline: auto;
+    }
+  }
+  @media (max-width: 360px) {
+    .option button svg {
+      display: none;
+    }
+  }
+</style>

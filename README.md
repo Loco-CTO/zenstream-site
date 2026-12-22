@@ -34,3 +34,15 @@ Run `npm run format` to apply Prettier. Preview serves the latest static build f
 3. Use the Node version in `.node-version` and include development dependencies during installation. Deploy and verify the generated Pages URL.
 
 Only the generated files are served. No server adapter or backend credentials are needed.
+
+## Release manifest
+
+The download page and static `/releases.json` endpoint share `src/data/releases.json`. The release viewer reads this local file on demand. GitHub hosts the binaries.
+
+The **Sync release manifest** workflow checks all four public projects hourly at minute 17 UTC. It also accepts manual runs on the default branch and a `zenstream-release` repository dispatch. The product repositories use workflow dispatch to start a sync on publication. The hourly check runs independently.
+
+For notification setup or rotation, create a fine-grained token limited to the site repository with Actions read/write permission. Run `./scripts/configure-release-notifications.ps1` interactively as a signed-in GitHub CLI administrator to set the product repositories' `ZENSTREAM_SITE_ACTIONS_TOKEN` secrets. Renew the token before expiry. Run **Notify ZenStream site** manually in each product repository to test without publishing a release.
+
+The workflow needs permission to push changes to the default branch. Connect Cloudflare Pages to that branch for automatic deployment. Failed queries stop the sync before writing the file.
+
+To refresh locally, sign in with GitHub CLI and run `node scripts/sync-releases.mjs`. The generator reads published stable releases, uses GitHub's latest designation, and records SHA-256 digests when available. Review the generated diff before committing.

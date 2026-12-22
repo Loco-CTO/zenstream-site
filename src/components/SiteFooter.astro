@@ -1,0 +1,127 @@
+---
+import ArrowUp from "@lucide/astro/icons/arrow-up";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+interface Props {
+  server: string;
+  web: string;
+}
+const { server, web } = Astro.props;
+const products = [
+  ["Web", web],
+  ["Mobile", web + "-mobile"],
+  ["Desktop", web + "-desktop"],
+  ["Orchestrator", server],
+] as const;
+const groups = [
+  {
+    title: "Product",
+    links: products,
+  },
+  {
+    title: "Resources",
+    links: [
+      ["FAQ", "/#faq"],
+      ["Docker guide", server + "#deployment"],
+      ["Repositories", "/#source"],
+    ],
+  },
+  {
+    title: "Development",
+    links: products.map(([name, url]) => [name + " issues", url + "/issues"]),
+  },
+];
+---
+
+<footer>
+  <div class="columns">
+    {groups.map(({ title, links }) => (
+      <div class="group">
+        <h3>{title}</h3>
+        {links.map(([label, url]) => (
+          <a href={url}>
+            {label} {url?.startsWith("https") && <ArrowUpRight size={13} />}
+          </a>
+        ))}
+      </div>
+    ))}
+    <a href="#top" class="up" aria-label="Back to top" title="Back to top">
+      <ArrowUp size={18} />
+    </a>
+  </div>
+</footer>
+<style>
+  footer {
+    display: block;
+    padding: clamp(40px, 5vw, 64px) 0;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) auto;
+    gap: 24px;
+    align-items: start;
+  }
+  .group {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+  }
+  .group h3 {
+    font-size: 14px;
+    font-weight: 550;
+    letter-spacing: 0;
+    margin: 6px 0 9px;
+  }
+  .group a {
+    color: #97979f;
+    font-weight: 400;
+  }
+  .group a:hover {
+    color: #efeff2;
+  }
+  .group :global(svg) {
+    opacity: 0.7;
+  }
+  footer .up {
+    width: 42px;
+    height: 42px;
+    border: 1px solid #ffffff24;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: none;
+  }
+  footer .up:hover {
+    background-color: #ffffff0b;
+  }
+  @media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+    footer .up :global(svg) {
+      transition: transform 0.26s;
+    }
+    footer .up:hover :global(svg) {
+      transform: translateY(-3px);
+    }
+  }
+  @media (max-width: 850px) {
+    .group a {
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 660px) {
+    .columns {
+      grid-template-columns: 1fr 1fr;
+      gap: 32px 12px;
+    }
+    .up {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: end;
+    }
+    .group:last-of-type {
+      grid-column: 1/-1;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .group:last-of-type h3 {
+      grid-column: 1/-1;
+    }
+  }
+</style>

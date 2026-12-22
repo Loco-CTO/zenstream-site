@@ -1,0 +1,296 @@
+<dialog aria-labelledby="release-title" id="history">
+  <div class="head">
+    <div class="line">
+      <h2 id="release-title">Release notes</h2>
+      <button aria-label="Close" autofocus>
+        ×
+      </button>
+    </div>
+    <div class="line">
+      <select aria-label="Release version"></select>
+      <button class="more">Retry</button>
+    </div>
+    <p role="status"></p>
+  </div>
+  <div class="body" tabindex="0"></div>
+  <div class="foot">
+    <a class="source">GitHub releases ↗</a>
+    <a class="sum" hidden>
+      SHA256
+    </a>
+    <a class="btn" hidden>
+      Download
+    </a>
+  </div>
+</dialog>
+<script>
+  import { formats, type Format } from "../scripts/releases";
+  import type { Manifest, Release as Version } from "../scripts/releases";
+  const dialog = document.querySelector<HTMLDialogElement>("#history")!;
+  const picker = dialog.querySelector("select")!;
+  const more = dialog.querySelector<HTMLButtonElement>(".more")!;
+  const status = dialog.querySelector("p")!;
+  const body = dialog.querySelector<HTMLElement>(".body")!;
+  const source = dialog.querySelector<HTMLAnchorElement>(".source")!;
+  const download = dialog.querySelector<HTMLAnchorElement>(".btn")!;
+  const checksum = dialog.querySelector<HTMLAnchorElement>(".sum")!;
+  let manifest: Manifest | undefined;
+  let repo = "",
+    format = "",
+    versions: Version[] = [];
+  let request = 0;
+  function render() {
+    const release = versions[picker.selectedIndex];
+    body.replaceChildren();
+    body.scrollTop = 0;
+    source.href = repo + "/releases";
+    source.textContent = "GitHub releases ↗";
+    download.hidden = checksum.hidden = true;
+    download.removeAttribute("href");
+    checksum.removeAttribute("href");
+    if (!release) return;
+    const tag = encodeURIComponent(release.tag_name);
+    source.href = repo + "/releases/tag/" + tag;
+    source.textContent = "Full release ↗";
+    const assets = release.assets.filter(
+      (a) =>
+        a.size > 0 &&
+        a.browser_download_url.startsWith(repo + "/releases/download/"),
+    );
+    const file = assets.find((a) => formats[format as Format]?.test(a.name));
+    const sums = assets.find((a) => a.name === "SHA256SUMS.txt");
+    if (file) {
+      download.hidden = false;
+      download.href = file.browser_download_url;
+      download.textContent =
+        "Download " +
+        file.name.split(".").pop()!.toUpperCase() +
+        " · " +
+        (file.size / 1e6).toFixed(1) +
+        " MB";
+      if (sums) {
+        checksum.hidden = false;
+        checksum.href = sums.browser_download_url;
+      }
+    } else if (format === "web" || format === "docker") {
+      download.hidden = false;
+      download.href = repo + "/archive/refs/tags/" + tag + ".zip";
+      download.textContent = "Source ZIP";
+    }
+    status.textContent =
+      new Date(release.published_at).toLocaleDateString("en-GB", {
+        dateStyle: "long",
+      }) + (download.hidden ? " · No matching file for this version" : "");
+    // Display text and headings only. Never inject release HTML.
+    const notes = (release.body || "")
+      .split(/## Full changelog|<details>/i)[0]!
+      .trim();
+    for (const line of (notes || "No release notes were published.").split(
+      /\r?\n/,
+    )) {
+      if (!line.trim()) continue;
+      const el = document.createElement(/^#{1,5} /.test(line) ? "h3" : "p");
+      el.textContent = line
+        .replace(/^#+ /, "")
+        .replace(/^[-*] /, "• ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*|`/g, "");
+      body.append(el);
+    }
+  }
+  async function load(older = false) {
+    const id = ++request;
+    more.disabled = true;
+    picker.disabled = !versions.length;
+    try {
+      if (!manifest) {
+        const response = await fetch("/releases.json");
+        if (!response.ok) throw Error();
+        manifest = (await response.json()) as Manifest;
+      }
+      if (id !== request) return;
+      const group = manifest.projects[repo.split("/").pop()!];
+      if (!group) throw Error();
+      versions = [...group.releases].sort(
+        (a, b) =>
+          Number(b.tag_name === group.latest) -
+          Number(a.tag_name === group.latest),
+      );
+      picker.replaceChildren(
+        ...versions.map((v) => new Option(v.tag_name, v.tag_name)),
+      );
+      more.hidden = true;
+      picker.disabled = !versions.length;
+      if (!versions.length) {
+        status.textContent = "No stable releases published yet.";
+        return;
+      }
+      picker.selectedIndex = older && versions.length > 1 ? 1 : 0;
+      render();
+      if (older && versions.length === 1)
+        status.textContent += " · No earlier versions";
+    } catch {
+      if (id !== request) return;
+      status.textContent =
+        "Couldn’t load release history. Try again or open GitHub.";
+      more.hidden = false;
+      more.textContent = "Retry";
+    } finally {
+      if (id === request) more.disabled = false;
+    }
+  }
+  picker.onchange = render;
+  more.onclick = () => {
+    void load();
+  };
+  dialog.querySelector("button")!.onclick = () => dialog.close();
+  dialog.addEventListener("close", () => request++);
+  dialog.onclick = (e) => {
+    const b = dialog.getBoundingClientRect();
+    if (
+      e.target === dialog &&
+      (e.clientX < b.left ||
+        e.clientX > b.right ||
+        e.clientY < b.top ||
+        e.clientY > b.bottom)
+    )
+      dialog.close();
+  };
+  document
+    .querySelectorAll<HTMLAnchorElement>("[data-history]")
+    .forEach((link) => {
+      link.onclick = (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        repo = link.href.replace(/\/releases$/, "");
+        format = link.closest("article")!.id;
+        dialog.querySelector("h2")!.textContent = link
+          .closest("article")!
+          .querySelector("h3")!.textContent;
+        versions = [];
+
+        picker.replaceChildren();
+        more.hidden = true;
+
+        status.textContent = "Loading release history…";
+        render();
+        dialog.showModal();
+        void load(link.dataset.history === "older");
+      };
+    });
+</script>
+<style>
+  :global(html:has(#history[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    background: #101014;
+    color: #f7f6ff;
+    width: min(590px, 94vw);
+    max-height: 84svh;
+    border: 1px solid #ffffff24;
+    border-radius: 12px;
+    padding: 0;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog::backdrop {
+    background: #030305c9;
+  }
+  select:disabled,
+  .body:empty {
+    display: none;
+  }
+  .head,
+  .foot,
+  .body {
+    padding: 20px clamp(16px, 4vw, 28px);
+  }
+  .line,
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: space-between;
+  }
+  h2 {
+    font-size: 23px;
+  }
+  button {
+    font-size: 13px;
+    color: #cec3fc;
+    padding: 6px;
+  }
+  button[aria-label] {
+    font-size: 24px;
+    line-height: 1;
+  }
+  select {
+    background: #1b1b22;
+    color: white;
+    border: 1px solid #ffffff20;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 14px;
+    min-width: 55%;
+    max-width: 70%;
+  }
+  .line + .line {
+    margin-top: 16px;
+  }
+  .head p {
+    font-size: 13px;
+    margin: 10px 0 0;
+  }
+  .body {
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border-block: 1px solid var(--line);
+    outline-offset: -5px;
+  }
+  .body :global(h3) {
+    font-size: 17px;
+    margin: 20px 0 8px;
+  }
+  .body :global(h3:first-child) {
+    margin-top: 0;
+  }
+  .body :global(p) {
+    font-size: 14px;
+    line-height: 1.65;
+    margin: 6px 0;
+    color: #c1c1cb;
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+  .foot a {
+    font-size: 13px;
+  }
+  .foot .btn {
+    margin-left: auto;
+  }
+  .foot [hidden] {
+    display: none;
+  }
+  @media (max-width: 480px) {
+    .foot .btn {
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: enter 0.27s ease-out;
+    }
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+  }
+</style>

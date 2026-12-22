@@ -1,0 +1,481 @@
+---
+import Terminal from "@lucide/astro/icons/terminal";
+import Copy from "@lucide/astro/icons/copy";
+import Check from "@lucide/astro/icons/check";
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+interface Props {
+  server: string;
+}
+const { server } = Astro.props;
+const commands = [
+  {
+    label: "Get the source",
+    text: `git clone ${server}.git\ncd zenstream-orchestrator`,
+  },
+  {
+    label: "Create the environment file",
+    text: "cp -n .env.example .env",
+    ps: "if (!(Test-Path .env)) { Copy-Item .env.example .env }",
+  },
+  { label: "Build and start", text: "docker compose up -d --build" },
+  { label: "View startup logs", text: "docker compose logs -f orchestrator" },
+];
+---
+
+<section id="setup" aria-labelledby="server-title">
+  <div class="guide">
+    <h2 id="server-title">Set up your server.</h2>
+    <p>
+      Run ZenStream Orchestrator on a machine with access to your media. You’ll
+      need Git and Docker Compose.
+    </p>
+    <div class="links">
+      <a href={server + "#deployment"}>
+        Docker guide <ArrowUpRight size={15} />
+      </a>
+      <a href={server + "#quick-start"}>
+        Native setup <ArrowUpRight size={15} />
+      </a>
+    </div>
+  </div>
+  <div class="terminal">
+    <div class="bar">
+      <Terminal size={18} />
+      <strong>Orchestrator</strong>
+      <div class="shell" role="radiogroup" aria-label="Command shell">
+        <label>
+          <input type="radio" name="shell" value="bash" checked />
+          Bash
+        </label>
+        <label>
+          <input type="radio" name="shell" value="ps" />
+          PowerShell
+        </label>
+      </div>
+    </div>
+    <div class="body">
+      {commands.map(({ label, text, ps }, i) => (
+        <div class="block">
+          <div class="row">
+            <span aria-hidden="true" class="prompt">
+              $
+            </span>
+            <code data-bash={text} data-ps={ps ?? text}>
+              {text}
+            </code>
+            <button
+              class="copy"
+              aria-label={`Copy command: ${label}`}
+              title={`Copy command: ${label}`}
+            >
+              <Copy size={16} />
+              <Check size={16} />
+            </button>
+          </div>
+          {i === 1 && (
+            <p class="note">
+              Edit <code>.env</code> before continuing. Set{" "}
+              <code>SECRET_KEY</code> to a random secret,{" "}
+              <code>LIBRARY_PATH</code> to your media folder and{" "}
+              <code>METADATA_PATH</code> to a writable folder.
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+    <span class="feedback" role="status"></span>
+  </div>
+  <div class="after">
+    <h3>First sign-in</h3>
+    <p>
+      Save the administrator credentials shown once in the startup logs. On the
+      server, open <code>localhost:9088/web/</code> and add <code>/media</code>{" "}
+      as your library.
+    </p>
+  </div>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>("#setup")!;
+  const box = root.querySelector<HTMLElement>(".terminal")!;
+  const lines = Array.from(box.querySelectorAll<HTMLElement>(".row code"));
+  const selector = box.querySelector<HTMLElement>(".shell")!;
+  const status = box.querySelector<HTMLElement>("[role=status]")!;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let timer = 0,
+    feedback = 0,
+    line = 0,
+    character = 0;
+  function finish() {
+    clearTimeout(timer);
+    box.querySelector(".typing")?.remove();
+  }
+  function tick() {
+    const source = lines[line];
+    if (!source) {
+      finish();
+      return;
+    }
+    const value = source.textContent!;
+    if (character === 0) {
+      box.querySelector(".typing")?.remove();
+      const layer = document.createElement("span");
+      layer.className = "typing";
+      layer.setAttribute("aria-hidden", "true");
+      source.after(layer);
+    }
+    const layer = box.querySelector(".typing")!;
+    layer.textContent = value.slice(0, ++character);
+    const done = character === value.length;
+    if (done) {
+      line++;
+      character = 0;
+    }
+    timer = window.setTimeout(tick, done ? 450 : 23);
+  }
+  function start() {
+    intro.disconnect();
+    finish();
+    if (reduce.matches) return;
+    line = character = 0;
+    tick();
+  }
+  const intro = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        intro.disconnect();
+        start();
+      }
+    },
+    { threshold: 0.35 },
+  );
+  intro.observe(box);
+  reduce.addEventListener("change", finish);
+  function syncShell() {
+    const shell = selector.querySelector<HTMLInputElement>("input:checked")!;
+    clearTimeout(feedback);
+    status.textContent = "";
+    box.querySelector(".copied")?.classList.remove("copied");
+    lines.forEach((el) => (el.textContent = el.dataset[shell.value]!));
+    box
+      .querySelectorAll(".prompt")
+      .forEach((el) => (el.textContent = shell.value === "ps" ? "›" : "$"));
+  }
+  syncShell();
+  selector.onchange = () => {
+    syncShell();
+    start();
+  };
+  box.querySelectorAll<HTMLButtonElement>(".copy").forEach(
+    (button, index) =>
+      (button.onclick = async () => {
+        const source = lines[index]!;
+        const text = source.textContent!;
+        finish();
+        clearTimeout(feedback);
+        box.querySelector(".copied")?.classList.remove("copied");
+        try {
+          await navigator.clipboard.writeText(text);
+          button.classList.add("copied");
+          status.textContent = "Copied to clipboard";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(source);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          status.textContent = "Selected — copy manually";
+        }
+        feedback = window.setTimeout(() => {
+          button.classList.remove("copied");
+          status.textContent = "";
+        }, 2200);
+      }),
+  );
+</script>
+<style>
+  #setup {
+    display: grid;
+    grid-template-columns: 37% 56%;
+    justify-content: space-between;
+    grid-template-rows: auto 1fr;
+    gap: 36px 0;
+    align-items: start;
+  }
+  .guide h2 {
+    max-width: 9ch;
+    font-size: clamp(42px, 4.6vw, 68px);
+  }
+  .guide p,
+  .after p {
+    max-width: 39ch;
+  }
+  .links {
+    display: flex;
+    gap: 26px;
+  }
+  .links a {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .links a:last-child {
+    color: #aeabb8;
+  }
+  .links a:hover {
+    color: #dbcaff;
+  }
+  .after {
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+  }
+  .after h3 {
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+  .after p {
+    font-size: 15px;
+    margin: 12px 0 0;
+  }
+  .terminal {
+    grid-column: 2;
+    grid-row: 1/3;
+    align-self: center;
+    min-width: 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #121218, #0c0c0f 52%);
+    border: 1px solid #ffffff20;
+    box-shadow:
+      inset 0 1px #ffffff08,
+      0 24px 90px #0007,
+      0 0 96px #9378ff08;
+  }
+  .bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: #a49eb3;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+    min-height: 60px;
+  }
+  strong {
+    font-weight: 500;
+    font-size: 14px;
+    color: #dad8e0;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: 6px;
+    color: #9d9ca8;
+    font-size: 13px;
+  }
+  .body {
+    padding: 16px 20px;
+  }
+  .row {
+    display: grid;
+    align-items: start;
+    grid-template-columns: 14px minmax(0, 1fr) 34px;
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .row code,
+  .prompt,
+  .row :global(.typing) {
+    font:
+      13px/22px Consolas,
+      monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-top: 6px;
+    color: #e1e0e9;
+  }
+  .row code,
+  .row :global(.typing) {
+    grid-area: 1/2;
+  }
+  .prompt {
+    color: #bca3ff;
+    user-select: none;
+  }
+  .row :global(.typing) {
+    pointer-events: none;
+    user-select: none;
+  }
+  .row:has(:global(.typing)) code {
+    color: #65626e;
+  }
+  .row :global(.typing)::after {
+    content: "";
+    background: #c9b2ff;
+    display: inline-block;
+    width: 6px;
+    margin-right: -6px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .copy {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .copy.copied {
+    color: #adcdb9;
+  }
+  .copy:not(.copied) :global(svg:last-child),
+  .copy.copied :global(svg:first-child) {
+    display: none;
+  }
+  .note {
+    font-size: 14px;
+    line-height: 1.62;
+    padding: 2px 12px 2px 16px;
+    border-left: 1px solid #9880cd75;
+    margin: 4px 0 10px 6px;
+    color: #b6b4be;
+  }
+  @media (max-width: 900px) {
+    #setup {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .guide h2,
+    .guide p,
+    .after p {
+      max-width: none;
+    }
+    .terminal,
+    .after {
+      width: 100%;
+    }
+  }
+  @media (max-width: 550px) {
+    .bar {
+      padding: 10px 12px;
+      gap: 5px;
+    }
+
+    strong {
+      font-size: 12px;
+    }
+    .body {
+      padding: 10px;
+    }
+    .row {
+      gap: 4px;
+      grid-template-columns: 11px minmax(0, 1fr) 34px;
+      padding: 9px 0;
+    }
+    .row code,
+    .row :global(.typing) {
+      font-size: 12px;
+    }
+    .note {
+      font-size: 13px;
+      padding-right: 0;
+    }
+  }
+
+  .terminal {
+    position: relative;
+  }
+  .feedback:not(:empty) {
+    position: absolute;
+    bottom: 10px;
+    right: 14px;
+    font-size: 12px;
+    background: #23232b;
+    padding: 4px 10px;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+
+  .shell {
+    margin-left: auto;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    position: relative;
+    isolation: isolate;
+    background: #09090c;
+    border: 1px solid #ffffff14;
+    border-radius: 9px;
+    padding: 3px;
+    width: 174px;
+    flex: none;
+  }
+  .shell::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(40% - 2.4px);
+    background: #24232b;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px #ffffff0a;
+    z-index: -1;
+  }
+  .shell:has([value="ps"]:checked)::before {
+    left: calc(40% + 0.6px);
+    width: calc(60% - 3.6px);
+  }
+  .shell label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 29px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #92929e;
+    cursor: pointer;
+  }
+  .shell label:has(:checked) {
+    color: #f5f3ff;
+  }
+  .shell label:hover {
+    color: #dedce8;
+  }
+  .shell input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .shell label:has(:focus-visible) {
+    outline: 2px solid #cbb8ff;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shell::before {
+      transition:
+        left 0.28s cubic-bezier(0.22, 0.8, 0.24, 1),
+        width 0.28s cubic-bezier(0.22, 0.8, 0.24, 1);
+    }
+    .shell label {
+      transition: color 0.2s;
+    }
+  }
+  @media (max-width: 550px) {
+    .shell {
+      width: 146px;
+    }
+    .bar {
+      padding-inline: 10px;
+    }
+  }
+  @media (max-width: 360px) {
+    .bar > strong {
+      display: none;
+    }
+  }
+  .copy:hover {
+    color: white;
+    background: #ffffff0c;
+  }
+</style>

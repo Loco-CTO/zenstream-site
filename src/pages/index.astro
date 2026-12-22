@@ -1,10 +1,190 @@
 ---
+import SiteHeader from "../components/SiteHeader.astro";
+import Source from "../components/Source.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import Plus from "@lucide/astro/icons/plus";
+import ServerSetup from "../components/ServerSetup.astro";
+import Clients from "../components/Clients.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductTour from "../components/ProductTour.astro";
 import ProductIntro from "../components/ProductIntro.astro";
+const web = "https://github.com/Loco-CTO/zenstream";
+const server = web + "-orchestrator";
+const apps = [
+  [
+    "Web",
+    "Browse your collection and play movies, series and music in your browser.",
+    "Web setup",
+    web + "#configuration",
+  ],
+  [
+    "Android",
+    "Download films and music to your phone for offline playback.",
+    "Get the APK",
+    "/download#android",
+  ],
+  [
+    "Windows",
+    "Watch in picture-in-picture, use native media controls or save a video for later.",
+    "Desktop project",
+    web + "-desktop",
+  ],
+];
+const faq = [
+  [
+    "Does ZenStream include movies or music?",
+    "You bring the files. ZenStream organises and streams your collection. The titles in the screenshots come from a demo library.",
+  ],
+  [
+    "Do I need a dedicated server?",
+    "You need a computer that can run ZenStream Orchestrator and access your files. It needs to stay on while you stream. You can run Orchestrator with Docker Compose or directly on the host.",
+  ],
+  [
+    "Do I need Plex or Jellyfin?",
+    "No. ZenStream runs independently. Orchestrator manages your library and serves the ZenStream clients.",
+  ],
+  [
+    "Can I use the apps offline?",
+    "The Android and Windows clients support offline playback. Download the media you want while connected to your server.",
+  ],
+  [
+    "Where can I report an issue?",
+    "Use the Issues tab in the GitHub project for the app you’re using. For server or library problems, use the Orchestrator issue tracker.",
+  ],
+];
 ---
 
-<BaseLayout title="ZenStream">
+<BaseLayout title="ZenStream — Open-source media server for movies, series and music">
+  <SiteHeader />
   <main>
     <ProductIntro />
+    <ProductTour />
+    <Clients apps={apps} />
+    <ServerSetup server={server} />
+    <section id="faq" class="split">
+      <div>
+        <h2>Common questions</h2>
+      </div>
+      <div>
+        {faq.map(([q, a]) => (
+          <details>
+            <summary>
+              {q}
+              <Plus size={19} />
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+    <Source web={web} />
   </main>
+  <SiteFooter server={server} web={web} />
+  <script>
+    // Resume an interrupted anchor jump without overriding ordinary scroll restoration.
+    if ("onscrollend" in document) {
+      const markJump = (pending: boolean) =>
+        history.replaceState({ ...history.state, zenJump: pending }, "");
+      window.addEventListener("hashchange", () => {
+        if (location.hash) markJump(true);
+      });
+      document.addEventListener("scrollend", () => {
+        if (history.state?.zenJump) markJump(false);
+      });
+      window.addEventListener("pageshow", () => {
+        if (!history.state?.zenJump) return;
+        markJump(false);
+        const target = document.getElementById(location.hash.slice(1));
+        requestAnimationFrame(() =>
+          target?.scrollIntoView({ behavior: "instant" }),
+        );
+      });
+    }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!reduce.matches) {
+      const elements = document.querySelectorAll<Element>(
+        ".tour-head, .screen, #apps .intro > *, #apps figure, #apps .choices, #setup .guide, #setup .terminal, #setup .after, #faq > div:first-child, #faq details, #source .lead, #source .repo",
+      );
+      const pending = new Set(
+        [...elements].filter(
+          (el) => el.getBoundingClientRect().top >= innerHeight,
+        ),
+      );
+      const active = new Map<Element, Animation>();
+      let previous = scrollY;
+      let frame = 0;
+      const nextStart = new WeakMap<Element, number>();
+
+      function show(el: Element) {
+        pending.delete(el);
+        el.removeAttribute("data-waiting");
+        active.get(el)?.finish();
+      }
+      function update() {
+        frame = 0;
+        const down = scrollY > previous;
+        previous = scrollY;
+        const height = innerHeight;
+        const trigger = height - Math.min(height * 0.16, 144);
+        // Measure before writing styles. A revealed element never returns to pending.
+        const positions = Array.from(
+          pending,
+          (el) => [el, el.getBoundingClientRect().top] as const,
+        );
+        const bottom =
+          scrollY + height >= document.documentElement.scrollHeight - 1;
+        const now = performance.now();
+        for (const [el, top] of positions) {
+          if (top > trigger && !bottom) continue;
+          show(el);
+          if (!down || top < 0 || top >= height || reduce.matches) continue;
+          // Space neighbouring reveals even when they cross the threshold on
+          // different frames. Cap the wait during a fast scroll.
+          const group = el.parentElement!;
+          const delay = Math.min(
+            270,
+            Math.max(0, (nextStart.get(group) ?? 0) - now),
+          );
+          nextStart.set(group, now + delay + 90);
+          const animation = el.animate(
+            [
+              { transform: `translateY(${height - top + 4}px)`, opacity: 0 },
+              { transform: "translateY(0)", opacity: 1 },
+            ],
+            {
+              duration: 1100,
+              delay,
+              easing: "cubic-bezier(.22,.65,.18,1)",
+              fill: "backwards",
+            },
+          );
+          active.set(el, animation);
+          animation.onfinish = () => active.delete(el);
+        }
+        if (!pending.size) {
+          window.removeEventListener("scroll", schedule);
+          window.removeEventListener("resize", schedule);
+        }
+      }
+      function schedule() {
+        if (!frame) frame = requestAnimationFrame(update);
+      }
+      pending.forEach((el) => el.setAttribute("data-waiting", ""));
+      document.addEventListener("focusin", (event) => {
+        if (event.target instanceof Element) {
+          for (const el of elements) if (el.contains(event.target)) show(el);
+        }
+      });
+      reduce.addEventListener(
+        "change",
+        () => {
+          elements.forEach(show);
+          schedule();
+        },
+        { once: true },
+      );
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+    }
+  </script>
 </BaseLayout>
