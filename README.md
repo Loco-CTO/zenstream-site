@@ -45,9 +45,9 @@ Run `npm run build` followed by `npm run check:site`. This validates the generat
 
 ## Deploy to Cloudflare Pages
 
-1. Push the source and lockfile to `Loco-CTO/zenstream-site` and connect the repository to a Cloudflare Pages project.
-2. Select `main` for production and use the repository root. Set the build command to `npm run build` and output directory to `dist`.
-3. Use the Node version in `.node-version` and include development dependencies during installation. Deploy and verify the generated Pages URL.
+The `Site checks` GitHub workflow builds and tests each push to `main`, then uploads `dist` with Wrangler to the `zenstream-site` Pages project. Pull requests only run checks. To retry a deployment, run `Site checks` manually on `main`.
+
+Configure the Actions variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN` with Cloudflare Pages edit permission on the hosting account. DNS access is unnecessary. The custom domain `zenstream.dev` uses a proxied root CNAME targeting `zenstream-site.pages.dev`.
 
 Only the generated files are served. No server adapter or backend credentials are needed.
 
@@ -59,7 +59,7 @@ The **Sync release manifest** workflow checks all four public projects hourly at
 
 For notification setup or rotation, create a fine-grained token limited to the site repository with Actions read/write permission. Run `./scripts/configure-release-notifications.ps1` interactively as a signed-in GitHub CLI administrator to set the product repositories' `ZENSTREAM_SITE_ACTIONS_TOKEN` secrets. Renew the token before expiry. Run **Notify ZenStream site** manually in each product repository to test without publishing a release.
 
-The workflow needs permission to push changes to the default branch. Connect Cloudflare Pages to that branch for automatic deployment. Failed queries stop the sync before writing the file.
+The workflow needs permission to push changes to the default branch. After pushing a changed manifest it dispatches Site checks on main for validation and deployment. Failed queries stop the sync before writing the file.
 
 To refresh locally, sign in with GitHub CLI and run `node scripts/sync-releases.mjs`. The generator reads published stable releases, uses GitHub's latest designation, and records SHA-256 digests when available. Review the generated diff before committing.
 

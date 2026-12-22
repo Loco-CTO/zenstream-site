@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-release-manifest
@@ -27,6 +28,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Commit changed release data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add -- src/data/releases.json
           if git diff --cached --quiet; then exit 0; fi
@@ -34,3 +37,4 @@ jobs:
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update ZenStream release manifest"
           git push origin HEAD:"$GITHUB_REF_NAME"
+          gh workflow run site-checks.yml --ref "$GITHUB_REF_NAME"
