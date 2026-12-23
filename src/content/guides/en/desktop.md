@@ -7,7 +7,7 @@ order: 12
 
 ## Get the desktop player
 
-The desktop player is separate from the Windows server launcher. If a stable installer is unavailable, follow the desktop repository’s source setup.
+The [desktop player](/download/desktop) is separate from the Windows server launcher. If a stable installer is unavailable, follow the desktop repository’s source setup.
 
 [Desktop source setup](https://github.com/Loco-CTO/zenstream-desktop#deployment)
 

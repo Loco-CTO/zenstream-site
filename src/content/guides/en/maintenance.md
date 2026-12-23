@@ -17,7 +17,7 @@ Copy the whole metadata directory, including `orchestrator.db` and any adjacent 
 
 ## Update a Compose checkout
 
-Review the [server releases](https://github.com/Loco-CTO/zenstream-orchestrator/releases) for migration steps. In a clean checkout tracking the branch you intend to run, update and rebuild.
+Review the [server releases](/download/installer) for migration steps. In a clean checkout tracking the branch you intend to run, update and rebuild.
 
 ```sh
 git pull --ff-only

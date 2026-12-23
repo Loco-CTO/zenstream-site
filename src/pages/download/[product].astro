@@ -81,6 +81,9 @@ const versions = [...group.releases, ...group.candidates]
       </div>
       <DownloadArt i={repo === server ? 1 : 0} detail />
     </div>
+    <p id="pending-release" hidden>
+      <a href={repo + "/releases/tag/"}>{t.fullRelease}</a>
+    </p>
     {versions.length === 0 ? (
       <div class="empty">
         <h2>{t.noStable}</h2>
@@ -191,6 +194,29 @@ const versions = [...group.releases, ...group.candidates]
   <SiteFooter web={web} server={server} />
 </BaseLayout>
 <script>
+  // A client can see a published GitHub tag before the next site refresh.
+  const pending = document.querySelector<HTMLElement>("#pending-release")!;
+  const fallback = pending.querySelector("a")!;
+  const tags = fallback.href;
+  function checkTag() {
+    const tag = location.hash.slice(1);
+    const missing =
+      /^v?\d+\.\d+\.\d+(?:-rc\.\d+)?$/.test(tag) &&
+      !Array.from(
+        document.querySelectorAll<HTMLAnchorElement>("[data-tag]"),
+      ).some((link) => link.hash === location.hash);
+    pending.hidden = !missing;
+    if (missing) {
+      fallback.href = tags + tag;
+      fallback.textContent = tag + " · GitHub";
+    }
+    const layout = document.querySelector<HTMLElement>(
+      "main .layout, main .empty",
+    );
+    if (layout) layout.hidden = missing;
+  }
+  checkTag();
+  window.addEventListener("hashchange", checkTag);
   const menu = document.querySelector<HTMLDetailsElement>("#versions");
   if (menu) {
     const input = menu.querySelector<HTMLInputElement>("input[type=search]")!;
@@ -313,6 +339,10 @@ const versions = [...group.releases, ...group.candidates]
   }
   main > p {
     margin: 0 0 40px;
+  }
+  .layout[hidden],
+  .empty[hidden] {
+    display: none;
   }
   .layout,
   .empty {

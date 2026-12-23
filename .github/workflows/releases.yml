@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/sync-releases.mjs
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: node --test scripts/releases.test.mjs
       - name: Commit changed release data
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import console from "node:console";
+import process from "node:process";
 import { URL } from "node:url";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 function api(path, ...flags) {
   return JSON.parse(
@@ -40,7 +41,11 @@ for (const name of [
         .map((a) => {
           if (
             !a.browser_download_url.startsWith(
-              "https://github.com/" + repo + "/releases/download/",
+              "https://github.com/" +
+                repo +
+                "/releases/download/" +
+                encodeURIComponent(r.tag_name) +
+                "/",
             )
           )
             throw Error("Unexpected asset URL for " + repo);
@@ -63,7 +68,11 @@ for (const name of [
   console.log(name, releases.length, latest);
 }
 // Only write after every project was fetched successfully.
-writeFileSync(
-  new URL("../src/data/releases.json", import.meta.url),
-  JSON.stringify({ schema: 1, projects }, null, 2) + "\n",
-);
+const target = new URL("../src/data/releases.json", import.meta.url);
+const next = JSON.stringify({ schema: 1, projects }, null, 2) + "\n";
+if (process.argv.includes("--check")) {
+  if (readFileSync(target, "utf8").replaceAll("\r\n", "\n") !== next)
+    throw Error("Stale release manifest. Run node scripts/sync-releases.mjs.");
+} else {
+  writeFileSync(target, next);
+}

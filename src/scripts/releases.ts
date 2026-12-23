@@ -34,7 +34,8 @@ export type Manifest = {
 };
 export const formats = {
   android: /^zenstream-mobile-.*\.apk$/i,
-  desktop: /^zenstream-desktop-.*\.(exe|msi)$/i,
+  desktop:
+    /^(?:zenstream-desktop-.*\.(?:exe|msi)|ZenStream-Setup-\d+\.\d+\.\d+(?:-rc\.\d+)?-x64\.exe)$/i,
   installer: /^ZenStream-Orchestrator-Setup-.*-x64\.exe$/i,
   portable: /^ZenStream-Orchestrator-Portable-.*-x64\.exe$/i,
 };

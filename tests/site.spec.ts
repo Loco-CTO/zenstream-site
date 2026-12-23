@@ -1,6 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { locales, localPath } from "../src/i18n/config";
 for (const lang of locales) {
+  test(lang + " published tag before manifest refresh", async ({ page }) => {
+    const product = localPath("/download/android", lang);
+    await page.goto(product + "#v999.0.0");
+    const fallback = page.locator("#pending-release a");
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveAttribute(
+      "href",
+      "https://github.com/Loco-CTO/zenstream-mobile/releases/tag/v999.0.0",
+    );
+    await expect(page.locator(".package:visible")).toHaveCount(0);
+    await page.goto(product + "#v1.12.1");
+    await expect(fallback).toBeHidden();
+    await expect(page.locator(".package:visible a.btn")).toHaveAttribute(
+      "href",
+      /\/v1\.12\.1\/zenstream-mobile-v1\.12\.1\.apk$/,
+    );
+    await page.goto(product + "#https://example.invalid");
+    await expect(fallback).toBeHidden();
+  });
   test(lang + " navigation, search and downloads", async ({ page }) => {
     const path = (url: string) => localPath(url, lang);
     const errors: string[] = [];

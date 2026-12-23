@@ -53,6 +53,10 @@ Only the generated files are served. No server adapter or backend credentials ar
 
 ## Release manifest
 
+The public entry points are [documentation](https://zenstream.dev/docs/), [downloads](https://zenstream.dev/download/) and [release history](https://zenstream.dev/download/archive/). Link to the exact release with `/download/{product}/#vX.Y.Z`. Products are `web`, `android`, `desktop`, `installer`, `portable` and `docker`. The last three share the Orchestrator release. A newly published tag missing from the manifest links directly to that GitHub tag until the next sync. Never put a private media server URL, user token or library ID in these links.
+
+GitHub Releases owns the stable tag, notes, checksums and binaries. The site is a static view. Keep schema 1 and the existing GitHub updater URLs intact. Run `node scripts/sync-releases.mjs --check` with authenticated gh to compare the checked-in snapshot to all four repositories without writing files.
+
 The download page and static `/releases.json` endpoint share `src/data/releases.json`. The release viewer reads this local file on demand. GitHub hosts the binaries.
 
 The **Sync release manifest** workflow checks all four public projects hourly at minute 17 UTC. It also accepts manual runs on the default branch and a `zenstream-release` repository dispatch. The product repositories use workflow dispatch to start a sync on publication. The hourly check runs independently.
