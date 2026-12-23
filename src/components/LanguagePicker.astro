@@ -140,6 +140,19 @@ const href = (lang: string) => localPath(available ? path : "/", lang);
       ? active.hash
       : location.hash;
   }
+  function translatedHash(link: HTMLAnchorElement) {
+    const hash = sectionHash();
+    const article = document.querySelector<HTMLElement>(
+      "article[data-alternate-start]",
+    );
+    if (!article || !hash || link.dataset.language === current) return hash;
+    // Abridged guides have different section boundaries. Keep the page even
+    // when there is no equivalent heading in the destination language.
+    const first = article.querySelector("h2")?.id;
+    return first && hash === "#" + encodeURIComponent(first)
+      ? "#" + article.dataset.alternateStart
+      : "";
+  }
   function refresh() {
     for (const a of document.querySelectorAll<HTMLAnchorElement>(
       "[data-language]",
@@ -149,12 +162,12 @@ const href = (lang: string) => localPath(available ? path : "/", lang);
         a.dataset.language === current
       ) {
         a.search = location.search;
-        a.hash = sectionHash();
+        a.hash = translatedHash(a);
       }
       a.onclick = () => {
         if (root.dataset.equivalent === "true") {
           a.search = location.search;
-          a.hash = sectionHash();
+          a.hash = translatedHash(a);
         }
         save("zen-language", a.dataset.language!);
         save("zen-dismiss", "");

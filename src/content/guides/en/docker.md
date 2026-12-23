@@ -5,52 +5,26 @@ group: Installation
 order: 2
 ---
 
-## Get the server
+## ZenStream Server 1.13
 
-Install Git and Docker with Compose on the host. From a terminal, clone the Orchestrator repository.
+Use these instructions once the stable [Docker release](/download/docker) includes `compose.server.yaml`. A source archive is not the deployment file. On Linux amd64, use Compose 2.24.4 or later. Save that file in a dedicated directory. The gateway serves the bundled player and administration together. No separate Web installation is needed.
 
-```sh
-git clone https://github.com/Loco-CTO/zenstream-orchestrator.git
-cd zenstream-orchestrator
-```
+## Protect existing data
 
-## Configure storage
+Stop the old writer. Back up the complete metadata directory, including hidden files, database sidecars and artwork, the original secret, environment, proxy configuration and image versions. Keep mounted paths and public origin unchanged. Never run two servers against one database. To roll back, stop the new version and restore the matching data snapshot and previous images together. Preserve newer writes separately.
 
-Copy .env.example to .env unless you already have one. Generate SECRET_KEY only for a new installation. On upgrade keep the original secret, media mounts and metadata path. Set LIBRARY_PATH to an existing media folder and METADATA_PATH to a separate writable directory for the database and caches. Keep .env private.
+## Start the server
 
-## Start Orchestrator
-
-Run these commands from the repository directory. On a new 1.12.1 server, save the initial administrator credentials. For 1.13 use the setup code described below. Press Ctrl+C to leave the log viewer. The server keeps running.
+Create separate existing media and writable metadata folders. In a private `.env` set `LIBRARY_PATH` and `METADATA_PATH` to their absolute paths. Preserve `SECRET_KEY` on upgrade. Only for a new installation generate it with `openssl rand -hex 32`.
 
 ```sh
-docker compose up -d --build
-docker compose logs -f orchestrator
+docker compose -f compose.server.yaml config --quiet
+docker compose -f compose.server.yaml up -d --wait
+docker compose -f compose.server.yaml ps
 ```
 
-## Open the dashboard
+Open http://127.0.0.1:9086/admin/ on the host. For first use, enter the one-time code from `.zenstream-setup-code` in the host metadata directory, create the administrator and add `/media` or a subfolder. Review [providers](/docs/metadata) or skip this step. Invite a viewer and open the player at /. If an upgrade asks for a new claim, stop and check mounts before continuing.
 
-On the host, visit http://localhost:9088/web/ and sign in. Docker mounts your library at /media inside the container.
+## Troubleshooting
 
-[Add your first library](/docs/library)
-
-## Unified deployment in 1.13
-
-Use matching [Web](/download/web) and [Orchestrator](/download/docker) releases in sibling directories with Compose 2.24.4 or later. For an existing installation, back up the database and metadata before upgrading. Stop the previous writer first. In the server directory run the following commands instead of the standalone startup above.
-
-```sh
-docker compose -f docker-compose.yml -f compose.unified.yml config --quiet
-docker compose -f docker-compose.yml -f compose.unified.yml up -d --build --wait
-```
-
-Open http://127.0.0.1:9086/admin/ on the host. For a fresh installation use the private .zenstream-setup-code file in METADATA_PATH. If setup appears during an upgrade, stop and check your mounts. Keep your existing public server origin when configuring the proxy. The project website never supplies your media server address.
-
-## Check the mounts
-
-For example, with `LIBRARY_PATH=/srv/video` and `METADATA_PATH=/srv/zenstream/data`, a film under `/srv/video/Movies` appears inside the container under `/media/Movies`. The database lives under `/app/sqlite`. Keep the metadata directory outside the folder you scan.
-
-```sh
-docker compose ps
-docker compose exec orchestrator ls /media
-```
-
-After editing environment variables, run `docker compose up -d` to recreate the affected service. A restart alone retains the old environment. Check [which variables Compose passes through](/docs/configuration).
+The default binding is loopback. Configure a trusted proxy and HTTPS for remote access. Check port conflicts, directory permissions and image availability with `docker compose -f compose.server.yaml logs`. Keep logs private. If one component has not shipped, wait for both matching images before upgrading.

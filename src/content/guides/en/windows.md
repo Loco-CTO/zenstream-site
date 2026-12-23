@@ -17,7 +17,7 @@ Open the launcher and confirm the data folder, host and port. Use a persistent, 
 
 ## Connect your media
 
-Choose your first media folder. The launcher queues a scan and offers to open the dashboard. By default, the dashboard runs at http://127.0.0.1:9088/web/.
+Choose your first media folder. The launcher queues a scan and offers to open the dashboard. By default, the dashboard runs at http://127.0.0.1:9088/admin/.
 
 [Manage libraries](/docs/library)
 

@@ -13,6 +13,7 @@ function api(path, ...flags) {
   );
 }
 
+import { validateManifest } from "../src/scripts/releases.ts";
 const projects = {};
 for (const name of [
   "zenstream",
@@ -49,6 +50,8 @@ for (const name of [
             )
           )
             throw Error("Unexpected asset URL for " + repo);
+          if (a.digest && !/^sha256:[a-f0-9]{64}$/i.test(a.digest))
+            throw Error("Unexpected digest");
           return {
             name: a.name,
             size: a.size,
@@ -69,7 +72,8 @@ for (const name of [
 }
 // Only write after every project was fetched successfully.
 const target = new URL("../src/data/releases.json", import.meta.url);
-const next = JSON.stringify({ schema: 1, projects }, null, 2) + "\n";
+const next =
+  JSON.stringify(validateManifest({ schema: 1, projects }), null, 2) + "\n";
 if (process.argv.includes("--check")) {
   if (readFileSync(target, "utf8").replaceAll("\r\n", "\n") !== next)
     throw Error("Stale release manifest. Run node scripts/sync-releases.mjs.");

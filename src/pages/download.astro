@@ -93,6 +93,14 @@ const groups = [
         <Archive size={16} /> {t.previous}
       </a>
     </div>
+    <p>
+      {lang === "ja"
+        ? "製品ごとに公開時期が異なります。更新前に各版の変更点と移行手順を確認してください。"
+        : "Components ship separately. Check each version’s notes and migration steps before updating."}{" "}
+      <a href={localPath("/docs/maintenance", lang)}>
+        {lang === "ja" ? "バックアップと復元" : "Backup and rollback"}
+      </a>
+    </p>
     <div class="grid">
       {groups.map(({ title, description, rows, setupRelease }, i) => (
         <section class="panel">

@@ -1,11 +1,15 @@
 ---
 title: "Downloads & SyncPlay"
-description: "Prepare Android media for travel and check when group playback needs a connection."
+description: "Prepare Android and Windows desktop media for travel and check when group playback needs a connection."
 group: Using ZenStream
 order: 16
 ---
 
-## Download a selection
+## Offline libraries in 1.13
+
+On Android or Windows Desktop, connect to your own server and finish a download before disconnecting. Open the offline library under the same account. Only completed local copies can play without the server. Keep the download directory and profile intact. Reconnect to synchronize pending activity. Test playback before travel. The browser alone does not provide the Desktop download store.
+
+## Download a selection on Android
 
 Choose a title or select a season, series, artist, album, collection or playlist. Subscribe to a group to pick up new items. Check the download queue and available device storage before disconnecting.
 

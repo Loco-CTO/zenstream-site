@@ -5,7 +5,15 @@ group: Players
 order: 11
 ---
 
-## Get the web client
+## Bundled player
+
+ZenStream Server 1.13 includes the player at your server root. Open the same origin as /admin/ without the admin path. Use a viewer account. The following source build is only for separate deployments.
+
+## Player-only updates
+
+Use the server release instructions for your installed version. For Windows, stop the launcher and use its matching update-player.ps1 and verified Web ZIP with the trusted release digest. Keep the launcher profile intact. For Docker, pin the compatible player image by digest and verify API and origin checks before opening access. Restore the prior player if validation fails. A player-only rollback does not require restoring server data.
+
+## Optional standalone player
 
 Start Orchestrator first. Clone the separate web client into its own directory.
 

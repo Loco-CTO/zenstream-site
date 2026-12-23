@@ -74,15 +74,57 @@ for (const lang of locales) {
     await page.evaluate((id) => {
       location.hash = id!;
     }, hash);
+    const target = await page
+      .locator("article")
+      .getAttribute("data-alternate-start");
+    expect(target).toBeTruthy();
     await page.locator(".globe").click();
     await page.locator('#languages [data-language="' + other + '"]').click();
     await expect(page).toHaveURL(
-      new RegExp(localPath(guide, other) + "/?#" + hash + "$"),
+      new RegExp(
+        localPath(guide, other) + "/?#" + encodeURIComponent(target!) + "$",
+      ),
     );
     await expect(page.locator("main time")).toHaveAttribute(
       "datetime",
       /^\d{4}-\d{2}-\d{2}$/,
     );
+    await expect(page.locator("article h2").first()).toHaveAttribute(
+      "id",
+      target!,
+    );
     await expect(page.locator("article h2").first()).toBeInViewport();
   });
 }
+
+test("catalog notes and public indexing are available without a media account", async ({
+  request,
+}) => {
+  const response = await request.get("/release-catalog.v1.json");
+  expect(response.ok()).toBeTruthy();
+  const catalog = await response.json();
+  expect(catalog.schema).toBe(1);
+  expect(catalog.components.map((c: { id: string }) => c.id)).toEqual([
+    "web",
+    "android",
+    "desktop",
+    "installer",
+    "portable",
+    "docker",
+  ]);
+  for (const c of catalog.components) {
+    if (!c.stable) continue;
+    const release = c.versions.find((r: { tag: string }) => r.tag === c.stable);
+    expect(release.notes).toBe(
+      "https://zenstream.dev/download/" + c.id + "/#" + c.stable,
+    );
+    for (const file of release.artifacts)
+      expect(
+        file.url.startsWith(c.repo + "/releases/download/" + c.stable + "/"),
+      ).toBeTruthy();
+  }
+  expect(await (await request.get("/robots.txt")).text()).toContain("Allow: /");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain(
+    "https://zenstream.dev/ja/docs/docker",
+  );
+});

@@ -16,7 +16,7 @@ The initial limits are both 0 (unlimited). Invalid environment values outside 0â
 | Setting             | Windows launcher                                     | Other deployments                                                                                |
 | ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Metadata directory  | `%LOCALAPPDATA%\ZenStream Orchestrator\metadata`     | The Compose host directory maps to `/app/sqlite`.                                                |
-| Allowed Web origins | Empty                                                | A missing runtime value also starts empty. The example environment supplies development origins. |
+| Allowed Web origins | Empty                                                | A missing runtime value also starts empty. The standalone Compose configuration may supply development origins. |
 | HTTP listener       | `127.0.0.1:9088`                                     | Compose binds on all container interfaces. Native startup depends on the entry point.            |
 | Metadata workers    | 12 each for roots, fetches and assets                | Each worker helper defaults to 12 if unset. The example file may override those values.          |
 | Lyrics lookup       | Inherits the launcher environment, otherwise enabled | The runtime enables NetEase by default.                                                          |

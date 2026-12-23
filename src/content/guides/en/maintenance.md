@@ -5,6 +5,10 @@ group: Administration
 order: 9
 ---
 
+## Unified Server 1.13
+
+Follow the [unified upgrade instructions](/docs/docker) for the release Compose file. On Windows, stop the launcher, back up its profile and metadata, then use the matching installer. Check the installation identity, library paths, credentials and a sample playback before reopening access. The checkout commands below apply only to legacy source deployments.
+
 ## Take a consistent backup
 
 Record the current version and paths. Stop the launcher or stop the Compose service from the Orchestrator directory.
