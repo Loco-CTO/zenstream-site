@@ -28,4 +28,4 @@ python orchestrator/init.py
 
 ## Verify startup
 
-Save the initial administrator credentials. Visit http://127.0.0.1:9088/web/ and [add a library](/docs/library). If the API responds but the dashboard reports 503, check the frontend build completed in this checkout.
+On a new 1.13 installation use the private setup code from the metadata directory at /admin/. Older installations retain their credentials. Visit http://127.0.0.1:9088/admin/ and [add a library](/docs/library). If the API responds but the dashboard reports 503, check the frontend build completed in this checkout.

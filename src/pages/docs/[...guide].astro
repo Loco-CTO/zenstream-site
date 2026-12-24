@@ -32,6 +32,11 @@ const selected = page ?? overview;
 const entry = await getEntry("guides", selected.entryId);
 if (!entry) throw new Error(selected.entryId);
 const { Content } = await render(entry);
+const alternate =
+  page && (await getEntry("guides", (lang === "ja" ? "en/" : "ja/") + page.id));
+const alternateStart = alternate
+  ? (await render(alternate)).headings.find((h) => h.depth === 2)?.slug
+  : undefined;
 const groups = [...new Set(index.map((d) => d.group))];
 const source = entry.filePath ?? "src/content/guides/" + entry.id + ".md";
 const updated = guideDate(entry.id);
@@ -126,7 +131,10 @@ const toc = page
       </p>
       {page ? (
         <>
-          <article lang={selected.language}>
+          <article
+            lang={selected.language}
+            data-alternate-start={alternateStart}
+          >
             <GuideBody>
               <Content />
             </GuideBody>

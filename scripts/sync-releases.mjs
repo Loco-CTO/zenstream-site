@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import console from "node:console";
+import process from "node:process";
 import { URL } from "node:url";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 function api(path, ...flags) {
   return JSON.parse(
@@ -12,6 +13,7 @@ function api(path, ...flags) {
   );
 }
 
+import { validateManifest } from "../src/scripts/releases.ts";
 const projects = {};
 for (const name of [
   "zenstream",
@@ -40,10 +42,16 @@ for (const name of [
         .map((a) => {
           if (
             !a.browser_download_url.startsWith(
-              "https://github.com/" + repo + "/releases/download/",
+              "https://github.com/" +
+                repo +
+                "/releases/download/" +
+                encodeURIComponent(r.tag_name) +
+                "/",
             )
           )
             throw Error("Unexpected asset URL for " + repo);
+          if (a.digest && !/^sha256:[a-f0-9]{64}$/i.test(a.digest))
+            throw Error("Unexpected digest");
           return {
             name: a.name,
             size: a.size,
@@ -63,7 +71,12 @@ for (const name of [
   console.log(name, releases.length, latest);
 }
 // Only write after every project was fetched successfully.
-writeFileSync(
-  new URL("../src/data/releases.json", import.meta.url),
-  JSON.stringify({ schema: 1, projects }, null, 2) + "\n",
-);
+const target = new URL("../src/data/releases.json", import.meta.url);
+const next =
+  JSON.stringify(validateManifest({ schema: 1, projects }), null, 2) + "\n";
+if (process.argv.includes("--check")) {
+  if (readFileSync(target, "utf8").replaceAll("\r\n", "\n") !== next)
+    throw Error("Stale release manifest. Run node scripts/sync-releases.mjs.");
+} else {
+  writeFileSync(target, next);
+}

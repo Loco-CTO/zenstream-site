@@ -53,6 +53,10 @@ Only the generated files are served. No server adapter or backend credentials ar
 
 ## Release manifest
 
+The public entry points are [documentation](https://zenstream.dev/docs/), [downloads](https://zenstream.dev/download/) and [release history](https://zenstream.dev/download/archive/). Link to the exact release with `/download/{product}/#vX.Y.Z`. Products are `web`, `android`, `desktop`, `installer`, `portable` and `docker`. The last three share the Orchestrator release. A newly published tag missing from the manifest links directly to that GitHub tag until the next sync. Never put a private media server URL, user token or library ID in these links.
+
+GitHub Releases owns the stable tag, notes, checksums and binaries. The site is a static view. Keep schema 1 and the existing GitHub updater URLs intact. Run `node scripts/sync-releases.mjs --check` with authenticated gh to compare the checked-in snapshot to all four repositories without writing files.
+
 The download page and static `/releases.json` endpoint share `src/data/releases.json`. The release viewer reads this local file on demand. GitHub hosts the binaries.
 
 The **Sync release manifest** workflow checks all four public projects hourly at minute 17 UTC. It also accepts manual runs on the default branch and a `zenstream-release` repository dispatch. The product repositories use workflow dispatch to start a sync on publication. The hourly check runs independently.
@@ -80,3 +84,11 @@ Guide dates use the latest Git commit touching the displayed Markdown file, in U
 Run `npm run build`, `npm run check:site` and `npm run test:browser`. Playwright starts and stops an isolated Astro preview. Windows uses installed Edge locally. Elsewhere install Chromium with `npx playwright install chromium`. CI tests both languages on desktop and an emulated mobile viewport.
 
 Pages reads `public/_headers` and `public/_redirects` from the built output. Only fingerprinted Astro assets have a one-year immutable cache. Release and search JSON must revalidate. The aliases `/downloads` and `/documentation` redirect to their canonical routes in both languages. After deploying, check the preview with `curl -I https://YOUR-PREVIEW.pages.dev/downloads` and inspect headers on a regular page and a hashed asset. Astro preview does not apply Pages rules.
+
+## Public release contracts
+
+Keep /releases.json schema 1 for historical consumers. /release-catalog.v1.json is a read-only description of the same validated snapshot. It groups Web, Android, Desktop, Windows installer, portable server and Docker by product. Each stable pointer follows GitHub latest independently. A null pointer means no published stable release. Versions include channel, publication time, official notes, matching public assets and checksum links. Missing digests, architectures and minimum versions are null when unknown. Never infer compatibility from null or install from this catalog automatically.
+
+An empty artifacts array preserves the notes without promising a binary. Web lists release metadata, Docker lists the deployment file. Neither proves that images are available. Check both image tags before a coordinated deployment. Windows player-only updates use the matching server release ZIP and update-player.ps1 with a trusted digest. Desktop uses GitHub latest.yml and blockmaps for signed stable same-line updates only. Unsigned Windows packages require manual installation. Android uses the existing GitHub API and requires its original production signing identity.
+
+The site never needs a viewer account or media address. Release notifications are optional. If dispatch credentials are absent, hourly reconciliation remains the fallback. A failed sync leaves the previous snapshot intact. Japanese guides are concise localized editions with source hashes for review. Release bodies are labeled as original English text.

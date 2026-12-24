@@ -5,9 +5,13 @@ group: Reference
 order: 20
 ---
 
+## Unified Server 1.13
+
+Review runtime options at /admin/settings/ and provider keys at /admin/providers/. An explicit environment override locks the corresponding setting. Remove that override and recreate the service to use the saved value. Check playback limits in Playback. The unified Compose file uses ZENSTREAM_PORT on the host. The table below describes standalone deployment.
+
 ## Where settings apply
 
-These values follow the [example environment](https://github.com/Loco-CTO/zenstream-orchestrator/blob/main/.env.example) unless marked as runtime defaults. An empty value means no explicit override. Keep `.env` private.
+These values follow the [example environment](https://github.com/Loco-CTO/zenstream-orchestrator/blob/main/.env.example) unless marked as runtime defaults. Omit unused environment overrides entirely. Keep `.env` private.
 
 The supplied Compose file reads paths for mounts and the port for publishing. It forwards the secret, public Web URL, CORS origins, lyric and Utaite options, tool paths and transcode limits. Other runtime variables need an explicit service environment entry. For example, add this to `compose.override.yaml` alongside your Compose file.
 

@@ -15,19 +15,19 @@ import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
 interface Props {
   server: string;
 }
-const { server } = Astro.props;
+
 const commands = [
-  {
-    label: t.getSource,
-    text: `git clone ${server}.git\ncd zenstream-orchestrator`,
-  },
+  { label: t.getSource, text: "docker compose version" },
   {
     label: t.createEnv,
-    text: "cp -n .env.example .env",
-    ps: "if (!(Test-Path .env)) { Copy-Item .env.example .env }",
+    text: "test -f .env || (umask 077 && touch .env)",
+    ps: "if (!(Test-Path .env)) { New-Item .env -ItemType File }",
   },
-  { label: t.build, text: "docker compose up -d --build" },
-  { label: t.logs, text: "docker compose logs -f orchestrator" },
+  {
+    label: t.build,
+    text: "docker compose -f compose.server.yaml up -d --wait",
+  },
+  { label: t.logs, text: "docker compose -f compose.server.yaml logs" },
 ];
 ---
 
@@ -39,7 +39,7 @@ const commands = [
       <a href={localPath("/docs/docker", lang)}>
         {t.dockerGuide} <ArrowUpRight size={15} />
       </a>
-      <a href={server + "#quick-start"}>
+      <a href={localPath("/docs/native", lang)}>
         {t.native} <ArrowUpRight size={15} />
       </a>
     </div>
@@ -47,7 +47,9 @@ const commands = [
   <div class="terminal">
     <div class="bar">
       <Terminal size={18} />
-      <strong>Orchestrator</strong>
+      <strong>
+        <a href={localPath("/download/docker", lang)}>compose.server.yaml</a>
+      </strong>
       <div class="shell" role="radiogroup" aria-label={t.shell}>
         <label>
           <input type="radio" name="shell" value="bash" checked />

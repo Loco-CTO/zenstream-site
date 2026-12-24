@@ -41,6 +41,7 @@ const notes = current?.body.split(/## Full changelog|<details>/i)[0]?.trim();
         </p>
       </div>
       <div class="body" tabindex="0">
+        {Astro.currentLocale === "ja" && notes && <p>原文（英語）</p>}
         {(notes || t.notesEmpty)
           .split(/\r?\n/)
           .filter((line) => line.trim())

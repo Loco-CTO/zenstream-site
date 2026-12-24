@@ -7,7 +7,7 @@ order: 5
 
 ## Choose a source
 
-Configure TMDB with a v3 key or v4 read token for movies and series. TVDB uses v4 credentials and an optional PIN. For music, check artist and album tags before looking up MusicBrainz releases. Cover Art Archive supplies album art. Optional sources include Deezer and Last.fm. Set a preferred metadata language before importing a large library.
+Configure TMDB with a v3 key or v4 read token for movies and series. TVDB uses v4 credentials and an optional PIN. For music, check artist and album tags before looking up MusicBrainz releases. Cover Art Archive supplies album art. On 1.13 use /admin/providers/ to opt in to Deezer, MusicBrainz, Cover Art Archive, NetEase lyrics or UtaiteDB enrichment. Last.fm is no longer offered. Local metadata does not require a key. Set a preferred metadata language before importing a large library.
 
 ## Override one title
 

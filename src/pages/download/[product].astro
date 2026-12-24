@@ -36,8 +36,12 @@ const versions = [...group.releases, ...group.candidates]
   .sort((a, b) => b.published_at.localeCompare(a.published_at))
   .flatMap((r) => {
     const { assets, version, date } = describe(r, repo, lang);
-    const file = assets.find((a) => formats[product as Format]?.test(a.name));
-    if (!file && !source) return [];
+    const file = assets.find((a) =>
+      product === "docker"
+        ? a.name === "compose.server.yaml"
+        : formats[product as Format]?.test(a.name),
+    );
+    const missing = !file && !source;
     const tag = encodeURIComponent(version);
     return [
       {
@@ -45,6 +49,7 @@ const versions = [...group.releases, ...group.candidates]
         rc: group.candidates.includes(r),
         date,
         latest: version === group.latest,
+        missing,
         details: repo + "/releases/tag/" + tag,
         url:
           file?.browser_download_url ??
@@ -81,6 +86,9 @@ const versions = [...group.releases, ...group.candidates]
       </div>
       <DownloadArt i={repo === server ? 1 : 0} detail />
     </div>
+    <p id="pending-release" hidden>
+      <a href={repo + "/releases/tag/"}>{t.fullRelease}</a>
+    </p>
     {versions.length === 0 ? (
       <div class="empty">
         <h2>{t.noStable}</h2>
@@ -134,14 +142,22 @@ const versions = [...group.releases, ...group.candidates]
               {v.rc && (
                 <div class="warning">
                   {t.warning}{" "}
-                  <a href={"#" + versions[0]!.version}>{t.useStable}</a>
+                  {group.latest && (
+                    <a href={"#" + group.latest}>{t.useStable}</a>
+                  )}
                 </div>
               )}
-              <a class="btn" href={v.url}>
-                <Download size={16} />
-                {v.rc ? v.label + " (RC)" : v.label}
-                {v.size && " · " + v.size}
-              </a>
+              {v.missing ? (
+                <p>
+                  {t.noInstaller} <a href={v.details}>{t.fullRelease}</a>
+                </p>
+              ) : (
+                <a class="btn" href={v.url}>
+                  <Download size={16} />
+                  {v.rc ? v.label + " (RC)" : v.label}
+                  {v.size && " · " + v.size}
+                </a>
+              )}
               {v.checksum && (
                 <a href={v.checksum}>
                   {t.checksums} <Arrow size={14} />
@@ -161,6 +177,7 @@ const versions = [...group.releases, ...group.candidates]
               <h2>
                 {t.notes} <span>{v.version}</span>
               </h2>
+              {lang === "ja" && v.notes !== t.notesNone && <p>原文（英語）</p>}
               {v.notes
                 .split(/\r?\n/)
                 .filter((line) => line.trim())
@@ -191,6 +208,29 @@ const versions = [...group.releases, ...group.candidates]
   <SiteFooter web={web} server={server} />
 </BaseLayout>
 <script>
+  // A client can see a published GitHub tag before the next site refresh.
+  const pending = document.querySelector<HTMLElement>("#pending-release")!;
+  const fallback = pending.querySelector("a")!;
+  const tags = fallback.href;
+  function checkTag() {
+    const tag = location.hash.slice(1);
+    const missing =
+      /^v?\d+\.\d+\.\d+(?:-rc\.\d+)?$/.test(tag) &&
+      !Array.from(
+        document.querySelectorAll<HTMLAnchorElement>("[data-tag]"),
+      ).some((link) => link.hash === location.hash);
+    pending.hidden = !missing;
+    if (missing) {
+      fallback.href = tags + tag;
+      fallback.textContent = tag + " · GitHub";
+    }
+    const layout = document.querySelector<HTMLElement>(
+      "main .layout, main .empty",
+    );
+    if (layout) layout.hidden = missing;
+  }
+  checkTag();
+  window.addEventListener("hashchange", checkTag);
   const menu = document.querySelector<HTMLDetailsElement>("#versions");
   if (menu) {
     const input = menu.querySelector<HTMLInputElement>("input[type=search]")!;
@@ -313,6 +353,10 @@ const versions = [...group.releases, ...group.candidates]
   }
   main > p {
     margin: 0 0 40px;
+  }
+  .layout[hidden],
+  .empty[hidden] {
+    display: none;
   }
   .layout,
   .empty {

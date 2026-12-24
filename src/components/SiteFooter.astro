@@ -28,6 +28,12 @@ function footerGroups(t: ReturnType<typeof messages>) {
         ["FAQ", "/#faq"],
         [t.documentation, "/docs"],
         [t.repos, "/#source"],
+        [
+          lang === "ja"
+            ? "脆弱性を非公開で報告"
+            : "Report a vulnerability privately",
+          web + "/security/advisories/new",
+        ],
       ],
     },
     {

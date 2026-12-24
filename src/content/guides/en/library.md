@@ -7,7 +7,7 @@ order: 4
 
 ## Open the administrator dashboard
 
-On the server, open http://localhost:9088/web/ using the default port. Sign in with the administrator credentials from first startup.
+On the server, open http://localhost:9088/admin/ using the default port. Sign in with your existing administrator account or complete first-run setup.
 
 ## Choose the library path
 

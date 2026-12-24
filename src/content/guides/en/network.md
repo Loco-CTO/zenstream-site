@@ -5,12 +5,16 @@ group: Reference
 order: 19
 ---
 
+## Unified Server 1.13
+
+Use one server origin for the player, API and administration. Windows defaults to port 9088. The Docker gateway defaults to port 9086 on loopback. Use the configured origin on the host and append /admin/ for administration. For remote access use a trusted HTTPS proxy. Separate browser origins below apply to split deployments.
+
 ## Test from the viewing device
 
 | Address on an example LAN       | Purpose                           |
 | ------------------------------- | --------------------------------- |
 | `http://192.168.1.20:9088`      | Server address entered in clients |
-| `http://192.168.1.20:9088/web/` | Administrator dashboard           |
+| `http://192.168.1.20:9088/admin/` | Administrator dashboard           |
 | `http://192.168.1.20:9086`      | Separately hosted Web player      |
 
 Replace the IP with the server’s address. Loopback (`127.0.0.1` or `localhost`) always refers to the device making the request. In Docker it refers to the current container.

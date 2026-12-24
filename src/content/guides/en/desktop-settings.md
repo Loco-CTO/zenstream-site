@@ -29,6 +29,6 @@ If an entire series starts downloading, check Ahead before lowering the size lim
 
 ## Desktop updates
 
-The updater excludes prereleases and downgrades. Automatic **update** downloads are off even though automatic **media** downloads are on. Once an update is downloaded it can install when the app quits.
+Only packaged, signed stable Windows builds with updates enabled check for newer patches on the same major and minor version. Eligible updates download in the background and install on quit. Failed checks can retry later. Unsigned builds and changes to another minor version require a [manual installer](/download/desktop). Exit from the tray first. Preserve your profile and download folder. Do not remove local data to retry a failed update.
 
 [Download implementation](https://github.com/Loco-CTO/zenstream-desktop/blob/8db8e10/src/downloads.cjs) · [Updater](https://github.com/Loco-CTO/zenstream-desktop/blob/8db8e10/src/updates.cjs)
