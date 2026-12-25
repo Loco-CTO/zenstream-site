@@ -166,9 +166,9 @@ export const ja: Messages = {
   notesEmpty: "リリースノートはありません。",
   fullRelease: "GitHub でリリースの詳細を見る",
   androidDesc:
-    "Android 端末に APK をインストールして、Orchestrator サーバーに接続します。",
-  desktopDesc: "Windows 用の ZenStream プレーヤーです。",
-  webDesc: "ブラウザー用プレーヤーをホストして Orchestrator に接続します。",
+    "Android 端末に APK をインストールして、ZenStream サーバーに接続します。",
+  desktopDesc: "Windows 用の ZenStream アプリです。",
+  webDesc: "サーバーの URL からブラウザーで ZenStream を開きます。",
   installerDesc: "64 ビット版 Windows に Orchestrator をインストールします。",
   portableDesc:
     "64 ビット版 Windows でインストールせずに Orchestrator を実行できます。",
@@ -218,7 +218,7 @@ export const ja: Messages = {
   searchSource: "GitHub リポジトリと開発情報",
   searchDownloads: "アプリとサーバーの全パッケージ",
   searchAndroid: "Android 用 APK、バージョン、リリースノート",
-  searchWeb: "ブラウザー用プレーヤーの設定とリリースノート",
+  searchWeb: "Web 版の設定とリリースノート",
   searchDesktop: "デスクトップ版のバージョンとリリースノート",
   searchInstaller: "Orchestrator のセットアップ用実行ファイル",
   searchPortable: "インストール不要の Orchestrator 実行ファイル",
