@@ -59,11 +59,11 @@ GitHub Releases owns the stable tag, notes, checksums and binaries. The site is 
 
 The download page and static `/releases.json` endpoint share `src/data/releases.json`. The release viewer reads this local file on demand. GitHub hosts the binaries.
 
-The **Sync release manifest** workflow checks all four public projects hourly at minute 17 UTC. It also accepts manual runs on the default branch and a `zenstream-release` repository dispatch. The product repositories use workflow dispatch to start a sync on publication. The hourly check runs independently.
+The **Sync release manifest** workflow checks all four public projects every 15 minutes at minutes 7, 22, 37 and 52 UTC. It also accepts manual runs on the default branch and a `zenstream-release` repository dispatch. Product repositories can start a sync on publication. Scheduled checks run independently of notification credentials. GitHub may delay scheduled runs.
 
 For notification setup or rotation, create a fine-grained token limited to the site repository with Actions read/write permission. Run `./scripts/configure-release-notifications.ps1` interactively as a signed-in GitHub CLI administrator to set the product repositories' `ZENSTREAM_SITE_ACTIONS_TOKEN` secrets. Renew the token before expiry. Run **Notify ZenStream site** manually in each product repository to test without publishing a release.
 
-The workflow needs permission to push changes to the default branch. After pushing a changed manifest it dispatches Site checks on main for validation and deployment. Failed queries stop the sync before writing the file.
+The workflow needs permission to push changes to the default branch. After syncing, it checks whether Site checks has succeeded or is running for the current main commit. It dispatches validation and deployment when neither exists, including when the manifest was already current. A later sync retries a failed or missed deployment. Failed queries stop the sync before writing the file.
 
 To refresh locally, sign in with GitHub CLI and run `node scripts/sync-releases.mjs`. The generator reads published stable releases, uses GitHub's latest designation, and records SHA-256 digests when available. Review the generated diff before committing.
 
