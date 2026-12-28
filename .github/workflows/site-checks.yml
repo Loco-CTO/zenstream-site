@@ -19,7 +19,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
+      - name: Set up npm
+        run: npm install --global npm@11.8.0
+      - run: npm ci --strict-peer-deps
+      - run: npm run check:dependencies
+      - run: npm run format:check
       - run: node --test scripts/releases.test.mjs
       - run: npm run lint
       - run: npm run check:locales
@@ -41,3 +45,14 @@ jobs:
             exit 0
           fi
           npm exec -- wrangler pages deploy dist --project-name zenstream-site --branch main --commit-hash "$GITHUB_SHA"
+
+  dependency-compatibility:
+    name: Dependency compatibility
+    needs: [validate]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful validation
+        env:
+          RESULT: ${{ needs.validate.result }}
+        run: test "$RESULT" = success
