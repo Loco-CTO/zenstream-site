@@ -45,3 +45,14 @@ jobs:
             exit 0
           fi
           npm exec -- wrangler pages deploy dist --project-name zenstream-site --branch main --commit-hash "$GITHUB_SHA"
+
+  dependency-compatibility:
+    name: Dependency compatibility
+    needs: [validate]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful validation
+        env:
+          RESULT: ${{ needs.validate.result }}
+        run: test "$RESULT" = success
