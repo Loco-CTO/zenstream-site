@@ -16,11 +16,11 @@ Linux amd64 と Docker Compose 2.24.4 以降を用意します。1.13 の[配布
 
 既存のメディアフォルダーと、書き込み可能な別のメタデータフォルダーを用意します。非公開の .env にそれぞれ LIBRARY_PATH と METADATA_PATH を絶対パスで設定します。SECRET_KEY には元の秘密鍵を設定します。新規の場合に限り openssl rand -hex 32 で生成します。
 
-~~~sh
+```sh
 docker compose -f compose.server.yaml config --quiet
 docker compose -f compose.server.yaml pull
 docker compose -f compose.server.yaml up -d --wait
-~~~
+```
 
 ホストで http://127.0.0.1:9086/admin/ を開きます。新規の場合はホストのメタデータフォルダーにある .zenstream-setup-code の一時コードを入力します。管理者を作成し、/media またはその下のフォルダーを追加します。[プロバイダー設定](/docs/metadata)は後から変更できます。視聴者を招待して / を開きます。更新で初期設定を求められた場合は直ちに停止し、マウント先を確認してください。
 

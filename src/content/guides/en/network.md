@@ -11,11 +11,11 @@ Use one server origin for the player, API and administration. Windows defaults t
 
 ## Test from the viewing device
 
-| Address on an example LAN       | Purpose                           |
-| ------------------------------- | --------------------------------- |
-| `http://192.168.1.20:9088`      | Server address entered in clients |
+| Address on an example LAN         | Purpose                           |
+| --------------------------------- | --------------------------------- |
+| `http://192.168.1.20:9088`        | Server address entered in clients |
 | `http://192.168.1.20:9088/admin/` | Administrator dashboard           |
-| `http://192.168.1.20:9086`      | Separately hosted Web player      |
+| `http://192.168.1.20:9086`        | Separately hosted Web player      |
 
 Replace the IP with the server’s address. Loopback (`127.0.0.1` or `localhost`) always refers to the device making the request. In Docker it refers to the current container.
 

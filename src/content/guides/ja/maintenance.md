@@ -22,11 +22,11 @@ Windows では対応するインストーラーを実行し、元のデータフ
 
 追跡中のブランチと未保存の変更がないことを確認します。特定のリリースを使用する場合は、目的のタグを選んでからビルドしてください。ブランチを更新する場合は次の手順を使います。
 
-~~~sh
+```sh
 git pull --ff-only
 docker compose up -d --build
 docker compose logs --tail 100 orchestrator
-~~~
+```
 
 ## 動作確認と復元
 
