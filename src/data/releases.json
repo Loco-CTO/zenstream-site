@@ -2312,6 +2312,49 @@
       "releases": [],
       "candidates": [
         {
+          "tag_name": "v1.13.0-rc.7",
+          "published_at": "2026-12-29T23:11:26Z",
+          "body": "## Highlights\n\nRC7 brings the latest shared interface fixes to Desktop and shortens the Windows installer and update handoff.\n\n## Upgrade notes\n\nUse the matching Web and Orchestrator RC7 for coordinated testing. RC4 and RC5 installations require a verified, manual in-place installation of the official installer. Keep the existing installation location and profile. See [Desktop release guidance](https://github.com/Loco-CTO/zenstream-desktop/blob/main/docs/releases.md).\n\n## Fixes\n\nThe setup window closes promptly after handing off to the installer. The updater retains its signed staging and recovery checks and starts the new renderer sooner. Subtitle dialogs show the blurred background through the panel, and downloaded video rows display watched markers.\n\n## Known issues\n\nThe Windows qualification used disposable profiles and test signing keys. Real authenticated accounts, custom download locations and offline playback still benefit from manual verification.\n\n[Downloads and release notes](https://zenstream.dev/download/desktop/#v1.13.0-rc.7) · [Documentation](https://zenstream.dev/docs/desktop/)",
+          "assets": [
+            {
+              "name": "rc.yml",
+              "size": 373,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/rc.yml",
+              "sha256": "32fd562460f40cbdef843d24e00b7754b956bfecdccd146fcc6a9eb73fb5aeb0"
+            },
+            {
+              "name": "renderer-build.json",
+              "size": 208,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/renderer-build.json",
+              "sha256": "07ddd685f7f8fc258e2f019babce3e938b8596272bca4443006347c14757cf77"
+            },
+            {
+              "name": "ZenStream-Setup-1.13.0-rc.7-x64.exe",
+              "size": 129559161,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/ZenStream-Setup-1.13.0-rc.7-x64.exe",
+              "sha256": "3a2e9f747e7f041aab0a4c3c1027b0405e5eefe82cd9b6998c7e69b5ef41b4b7"
+            },
+            {
+              "name": "ZenStream-Setup-1.13.0-rc.7-x64.exe.blockmap",
+              "size": 135648,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/ZenStream-Setup-1.13.0-rc.7-x64.exe.blockmap",
+              "sha256": "dbf6ab3e30a1456900fd48faa757638e20c18faa8f528f88dae3024e500a4b92"
+            },
+            {
+              "name": "ZenStream-Update-1.13.0-rc.7-x64.json",
+              "size": 924,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/ZenStream-Update-1.13.0-rc.7-x64.json",
+              "sha256": "7063239f2c61a408e9e06442e0ae8ce7ff7ee7ae1e4484d9f7e190fc6f3b9ae5"
+            },
+            {
+              "name": "ZenStream-Update-1.13.0-rc.7-x64.json.sig",
+              "size": 64,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.7/ZenStream-Update-1.13.0-rc.7-x64.json.sig",
+              "sha256": "0d4d8408a20834b213b775754c72528c3f502f0fd9d02eb7f181165e6dc73b72"
+            }
+          ]
+        },
+        {
           "tag_name": "v1.13.0-rc.6",
           "published_at": "2026-12-29T00:37:43Z",
           "body": "## ZenStream 1.13 RC6\n\n**Preview release.** RC6 is for testing. The Stable channel stays on the current stable release. Use Preview only on clients you intend to test, and back up your server before upgrading.\n\n### Changes after RC5\n\n- The Web subtitle manager has separate search and upload views, localized language names, file selection and drag and drop. It shows permissions, replacement confirmation and progress while Bazarr synchronizes uploads.\n- The offline Home hero can use saved backdrops, including an episode backdrop when a series has none. Desktop and Android can repair missing artwork after an authenticated reconnect.\n- Starting video pauses music and preserves the queue for an explicit resume. Offline music retains its position when progress updates arrive.\n\n### Server, setup and administration\n\n- The dashboard offers System, English and Japanese interface language settings. The choice is saved in the browser and remains independent of metadata and playback languages.\n- Bazarr uploads honor the source's language profile, naming, folders and synchronization settings. Permissions and replacement confirmation remain in effect. Destinations and custom post-processing remain protected when writes cannot be verified.\n\n### Android, Desktop and Web playback\n\n- Android and Desktop show readable names for code-only downloaded subtitles while retaining custom names and language codes.\n- Desktop's updater verifies the signed manifest, installer, extracted application and updater runtime. RC4 and RC5 installations require a verified manual in-place Setup upgrade to reach RC6.\n\n### Upgrade and rollback\n\n1. Stop the server and back up the database, metadata directory, configuration and original `SECRET_KEY`. Record media mounts and keep the previous installer or image with the backup.\n2. Test the matching RC6 Orchestrator and Web versions against a copy of the data using the same mount paths. Verify sign-in, library access, artwork, watch progress and provider settings before using primary data.\n3. Upgrade Android in place to preserve app data. For Desktop RC4 or RC5, follow the [verified manual Setup instructions](https://github.com/Loco-CTO/zenstream-desktop/blob/main/docs/releases.md#migrate-rc4-and-rc5). Keep the existing installation scope and confirm saved connections, downloads and offline playback.\n4. For a full server rollback, stop RC6 and restore the pre-upgrade backup with the previous server version. Restoring legacy username aliases requires the pre-upgrade backup.\n\n## Full changelog\n\n<details>\n<summary>Pull requests and contributors</summary>\n\n## What's Changed\n* fix(updater): support unsigned production updates by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/14\n* chore(deps): validate desktop dependency compatibility by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/15\n* fix(offline): show language names for downloaded subtitles by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/16\n* fix(downloads): repair missing offline backdrop metadata by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/17\n* fix(ci): use pinned runtime for rc6 qualification by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/18\n\n**Full Changelog**: https://github.com/Loco-CTO/zenstream-desktop/compare/v1.13.0-rc.5...v1.13.0-rc.6\n\n</details>\n",
