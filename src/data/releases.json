@@ -2293,6 +2293,49 @@
       "releases": [],
       "candidates": [
         {
+          "tag_name": "v1.13.0-rc.6",
+          "published_at": "2026-12-29T00:37:43Z",
+          "body": "## ZenStream 1.13 RC6\n\n**Preview release.** RC6 is for testing. The Stable channel stays on the current stable release. Use Preview only on clients you intend to test, and back up your server before upgrading.\n\n### Changes after RC5\n\n- The Web subtitle manager has separate search and upload views, localized language names, file selection and drag and drop. It shows permissions, replacement confirmation and progress while Bazarr synchronizes uploads.\n- The offline Home hero can use saved backdrops, including an episode backdrop when a series has none. Desktop and Android can repair missing artwork after an authenticated reconnect.\n- Starting video pauses music and preserves the queue for an explicit resume. Offline music retains its position when progress updates arrive.\n\n### Server, setup and administration\n\n- The dashboard offers System, English and Japanese interface language settings. The choice is saved in the browser and remains independent of metadata and playback languages.\n- Bazarr uploads honor the source's language profile, naming, folders and synchronization settings. Permissions and replacement confirmation remain in effect. Destinations and custom post-processing remain protected when writes cannot be verified.\n\n### Android, Desktop and Web playback\n\n- Android and Desktop show readable names for code-only downloaded subtitles while retaining custom names and language codes.\n- Desktop's updater verifies the signed manifest, installer, extracted application and updater runtime. RC4 and RC5 installations require a verified manual in-place Setup upgrade to reach RC6.\n\n### Upgrade and rollback\n\n1. Stop the server and back up the database, metadata directory, configuration and original `SECRET_KEY`. Record media mounts and keep the previous installer or image with the backup.\n2. Test the matching RC6 Orchestrator and Web versions against a copy of the data using the same mount paths. Verify sign-in, library access, artwork, watch progress and provider settings before using primary data.\n3. Upgrade Android in place to preserve app data. For Desktop RC4 or RC5, follow the [verified manual Setup instructions](https://github.com/Loco-CTO/zenstream-desktop/blob/main/docs/releases.md#migrate-rc4-and-rc5). Keep the existing installation scope and confirm saved connections, downloads and offline playback.\n4. For a full server rollback, stop RC6 and restore the pre-upgrade backup with the previous server version. Restoring legacy username aliases requires the pre-upgrade backup.\n\n## Full changelog\n\n<details>\n<summary>Pull requests and contributors</summary>\n\n## What's Changed\n* fix(updater): support unsigned production updates by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/14\n* chore(deps): validate desktop dependency compatibility by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/15\n* fix(offline): show language names for downloaded subtitles by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/16\n* fix(downloads): repair missing offline backdrop metadata by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/17\n* fix(ci): use pinned runtime for rc6 qualification by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/18\n\n**Full Changelog**: https://github.com/Loco-CTO/zenstream-desktop/compare/v1.13.0-rc.5...v1.13.0-rc.6\n\n</details>\n",
+          "assets": [
+            {
+              "name": "rc.yml",
+              "size": 373,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/rc.yml",
+              "sha256": "e0ae1bea6ee5a60d7fbbee7ab0ca17c5a9fb02394f661ebf0db416fabe6c83c8"
+            },
+            {
+              "name": "renderer-build.json",
+              "size": 208,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/renderer-build.json",
+              "sha256": "36c16cba63f044e50b4f2ca19ca28ec56df57ba3fb3d72b28b34e27bf2f83031"
+            },
+            {
+              "name": "ZenStream-Setup-1.13.0-rc.6-x64.exe",
+              "size": 129554976,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/ZenStream-Setup-1.13.0-rc.6-x64.exe",
+              "sha256": "99429337b1a79d40e6f070bca4443098a4439e8eaffb7545db3db29b968fece2"
+            },
+            {
+              "name": "ZenStream-Setup-1.13.0-rc.6-x64.exe.blockmap",
+              "size": 135549,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/ZenStream-Setup-1.13.0-rc.6-x64.exe.blockmap",
+              "sha256": "d14dec803eb2b285daeac068f56c4d382d9edb5b2b79a4a88bccda34e33fdb90"
+            },
+            {
+              "name": "ZenStream-Update-1.13.0-rc.6-x64.json",
+              "size": 924,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/ZenStream-Update-1.13.0-rc.6-x64.json",
+              "sha256": "e498d58472a2666e13f47693922a84b974f081dec9ff845320dbf1a6e8167139"
+            },
+            {
+              "name": "ZenStream-Update-1.13.0-rc.6-x64.json.sig",
+              "size": 64,
+              "browser_download_url": "https://github.com/Loco-CTO/zenstream-desktop/releases/download/v1.13.0-rc.6/ZenStream-Update-1.13.0-rc.6-x64.json.sig",
+              "sha256": "e3c8618e98fd2e3d5d1dfb93e1d47a7db0036b4d7a15a2ddde0166342aaa153c"
+            }
+          ]
+        },
+        {
           "tag_name": "v1.13.0-rc.5",
           "published_at": "2026-12-28T17:05:41Z",
           "body": "## ZenStream 1.13 RC5\n\n**Preview release.** RC5 is for testing. The Stable channel stays on the current stable release. Use Preview only on clients you intend to test, and back up your server before upgrading.\n\n### Changes after RC4\n\n- Web and Android keep the signed-in account’s avatar available offline. The cached avatar is scoped to the account and server and is removed on sign-out or account changes.\n- Account changes such as avatar, password and server-backed preferences require a recent authenticated server response. Device-local preferences remain available offline.\n- Desktop and Android offer a confirmed Delete all downloads action for the active account or profile. It includes downloads outside the current filter and cancels pending transfers.\n\n### Server, setup and administration\n\n- Root account consolidation and new transfer writes are retired. Existing account identities, roles and downloads are preserved. The server retains read-only recovery for previously committed transfers.\n- Legacy username sign-in is retired. Migration 0088 removes the legacy mapping and disables accounts that still require a password reset.\n- Administrators can test the entered Bazarr, Sonarr and Radarr connection settings before saving. The test reports authentication, network and response errors.\n- Bazarr subtitle lookups fall back to the library directory when no root override is configured. Sync jobs report deferred records as failed and retain existing mappings for retry.\n\n### Android, Desktop and Web playback\n\n- Android retries pending stored track metadata after a watched-state refresh and keeps the current track selection while it waits.\n- Android sheet selections and playlist membership controls use the app’s violet accent.\n- Desktop stops active local streams during a confirmed bulk removal. Android preserves active playback leases until they are released.\n\n### Upgrade and rollback\n\n1. Stop the server and back up the database, metadata directory, configuration and original `SECRET_KEY`. Record media mounts and keep the previous installer or image with the backup.\n2. Test the matching RC5 server and Web versions against a copy of the data using the same mount paths. Verify sign-in, library access, artwork, watch progress and provider settings before using primary data.\n3. Upgrade Desktop and Android in place to preserve app data. Verify saved connections, downloads and offline playback.\n4. For a full server rollback, stop RC5 and restore the pre-upgrade backup with the previous server version. Restoring legacy username aliases requires the pre-upgrade backup.\n\n## Full changelog\n\n<details>\n<summary>Pull requests and contributors</summary>\n\n## What's Changed\n* fix(downloads): remove root transfer staging bridge by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/12\n* feat(downloads): support deleting all account downloads by @Loco-CTO in https://github.com/Loco-CTO/zenstream-desktop/pull/13\n\n**Full Changelog**: https://github.com/Loco-CTO/zenstream-desktop/compare/v1.13.0-rc.4...v1.13.0-rc.5\n\n</details>",
